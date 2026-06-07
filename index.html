@@ -1,0 +1,1278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>TDP Issue Tracker — Project Portfolio</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --bg:#0a0d12;
+    --panel:#10141b;
+    --panel-2:#161c25;
+    --border:#1f2733;
+    --border-2:#2a3441;
+    --text:#e6edf3;
+    --muted:#8b97a7;
+    --muted-2:#5e6b7c;
+    --accent:#d4ff3a;     /* TDP signature lime/yellow-green */
+    --accent-soft:rgba(212,255,58,0.12);
+    --green:#2ecc71;
+    --green-soft:rgba(46,204,113,0.12);
+    --red:#ff5a5f;
+    --red-soft:rgba(255,90,95,0.14);
+    --orange:#ff9f43;
+    --orange-soft:rgba(255,159,67,0.14);
+    --yellow:#ffd166;
+    --yellow-soft:rgba(255,209,102,0.14);
+    --blue:#3aa8ff;
+    --blue-soft:rgba(58,168,255,0.14);
+    --purple:#b277ff;
+    --purple-soft:rgba(178,119,255,0.14);
+    --teal:#3ad6cf;
+    --teal-soft:rgba(58,214,207,0.14);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:'Inter','Segoe UI',Arial,sans-serif;font-size:13px;line-height:1.45}
+  body{min-height:100vh}
+  a{color:var(--accent);text-decoration:none}
+  button{font-family:inherit;cursor:pointer}
+  input,textarea,select{font-family:inherit;font-size:13px;color:var(--text);background:var(--panel-2);border:1px solid var(--border-2);border-radius:6px;padding:8px 10px;outline:none}
+  input:focus,textarea:focus,select:focus{border-color:var(--accent)}
+  textarea{resize:vertical;min-height:60px}
+
+  /* HEADER */
+  header.topbar{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 22px;border-bottom:1px solid var(--border);
+    background:var(--panel);position:sticky;top:0;z-index:50;
+  }
+  .logo{display:flex;align-items:center;gap:12px}
+  .logo .badge{
+    width:38px;height:38px;border-radius:8px;background:var(--accent);
+    display:flex;align-items:center;justify-content:center;
+    font-weight:800;color:#0a0d12;font-size:18px;
+  }
+  .logo .title{font-size:15px;font-weight:700;letter-spacing:.3px}
+  .logo .subtitle{font-size:10px;color:var(--muted);letter-spacing:1.2px;text-transform:uppercase;margin-top:2px}
+
+  .header-mid{display:flex;align-items:center;gap:10px;background:var(--panel-2);padding:6px 12px;border-radius:8px;border:1px solid var(--border)}
+  .header-mid .label{font-size:10px;color:var(--muted);letter-spacing:1px;text-transform:uppercase}
+  .header-mid .date{font-weight:700;color:var(--accent);font-family:'JetBrains Mono',monospace;font-size:13px}
+
+  .header-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{
+    padding:8px 14px;border-radius:8px;border:1px solid var(--border-2);
+    background:var(--panel-2);color:var(--text);font-size:12px;font-weight:600;
+    display:inline-flex;align-items:center;gap:6px;transition:all .15s;
+  }
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+  .btn-primary{background:var(--accent);color:#0a0d12;border-color:var(--accent)}
+  .btn-primary:hover{background:#bfe830;color:#0a0d12}
+  .btn-danger{border-color:var(--red);color:var(--red)}
+  .btn-danger:hover{background:var(--red);color:#fff}
+  .btn-sm{padding:5px 10px;font-size:11px}
+
+  /* KPI cards */
+  .kpi-row{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;padding:18px 22px}
+  .kpi{
+    background:var(--panel);border:1px solid var(--border);border-radius:10px;
+    padding:14px 16px;position:relative;overflow:hidden;
+  }
+  .kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent)}
+  .kpi.red::before{background:var(--red)}
+  .kpi.orange::before{background:var(--orange)}
+  .kpi.yellow::before{background:var(--yellow)}
+  .kpi.green::before{background:var(--green)}
+  .kpi.blue::before{background:var(--blue)}
+  .kpi.purple::before{background:var(--purple)}
+  .kpi-label{font-size:10px;color:var(--muted);letter-spacing:1.2px;text-transform:uppercase;display:flex;align-items:center;gap:6px}
+  .kpi-label .dot{width:7px;height:7px;border-radius:50%;background:var(--accent)}
+  .kpi.red .dot{background:var(--red)}
+  .kpi.orange .dot{background:var(--orange)}
+  .kpi.yellow .dot{background:var(--yellow)}
+  .kpi.green .dot{background:var(--green)}
+  .kpi.blue .dot{background:var(--blue)}
+  .kpi.purple .dot{background:var(--purple)}
+  .kpi-value{font-size:30px;font-weight:800;margin:6px 0 2px;letter-spacing:-1px}
+  .kpi-sub{font-size:11px;color:var(--muted)}
+
+  /* Filters */
+  .filters{display:flex;gap:18px;align-items:center;flex-wrap:wrap;padding:8px 22px 14px;border-bottom:1px solid var(--border)}
+  .filter-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .filter-group .grp-label{font-size:10px;color:var(--muted);letter-spacing:1.5px;margin-right:4px;text-transform:uppercase}
+  .pill{
+    padding:5px 10px;border-radius:14px;font-size:11px;font-weight:600;
+    border:1px solid var(--border-2);background:var(--panel-2);color:var(--muted);
+    cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:all .15s;
+    white-space:nowrap;
+  }
+  .pill:hover{color:var(--text);border-color:var(--border-2)}
+  .pill.active{background:var(--accent);color:#0a0d12;border-color:var(--accent)}
+  .pill .pdot{width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.7}
+  .pill.sev-high{color:var(--red)}
+  .pill.sev-medium{color:var(--orange)}
+  .pill.sev-low{color:var(--green)}
+  .pill.st-open{color:var(--red)}
+  .pill.st-closed{color:var(--green)}
+  .pill.st-almost{color:var(--orange)}
+  .pill.active.sev-high,.pill.active.sev-medium,.pill.active.sev-low,
+  .pill.active.st-open,.pill.active.st-closed,.pill.active.st-almost{color:#0a0d12}
+
+  .search-row{display:flex;gap:10px;align-items:center;padding:10px 22px;border-bottom:1px solid var(--border)}
+  .search-row input.search{flex:1;background:var(--panel-2);border:1px solid var(--border-2);padding:8px 12px;border-radius:8px}
+  .view-tabs{display:flex;gap:4px;background:var(--panel-2);padding:4px;border-radius:8px;border:1px solid var(--border-2)}
+  .view-tab{padding:6px 12px;border-radius:6px;font-size:11px;font-weight:600;color:var(--muted);background:transparent;border:none;cursor:pointer}
+  .view-tab.active{background:var(--accent);color:#0a0d12}
+
+  /* Issues list */
+  .content{padding:14px 22px 60px}
+  .category-header{
+    display:flex;align-items:center;gap:10px;margin:18px 0 10px;
+    padding-bottom:8px;border-bottom:1px solid var(--border);
+  }
+  .category-header .cat-name{font-size:11px;color:var(--accent);letter-spacing:2px;text-transform:uppercase;font-weight:700}
+  .category-header .cat-count{font-size:11px;color:var(--muted);font-family:monospace}
+
+  .issue-card{
+    background:var(--panel);border:1px solid var(--border);border-radius:10px;
+    padding:14px 16px;margin-bottom:10px;display:grid;
+    grid-template-columns:80px 1fr 220px 100px;gap:14px;align-items:start;
+    transition:border-color .15s;
+  }
+  .issue-card:hover{border-color:var(--border-2)}
+  .issue-card.new-row{border-left:3px solid var(--accent)}
+  .issue-card.changed-row{border-left:3px solid var(--blue)}
+  .issue-id{font-family:'JetBrains Mono',monospace;color:var(--muted);font-size:11px;font-weight:600}
+  .issue-id .badge-new{display:inline-block;padding:2px 6px;border-radius:4px;background:var(--accent-soft);color:var(--accent);font-size:9px;letter-spacing:1px;margin-top:4px;text-transform:uppercase;font-weight:700}
+  .issue-id .badge-changed{display:inline-block;padding:2px 6px;border-radius:4px;background:var(--blue-soft);color:var(--blue);font-size:9px;letter-spacing:1px;margin-top:4px;text-transform:uppercase;font-weight:700}
+  .issue-main .proj{display:flex;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap}
+  .issue-main .proj-name{font-size:13px;font-weight:700;color:var(--text)}
+  .issue-main .proj-type{font-size:9px;letter-spacing:1.5px;padding:2px 6px;border-radius:4px;background:var(--accent-soft);color:var(--accent);text-transform:uppercase}
+  .issue-main .proj-cat{font-size:9px;letter-spacing:1.5px;padding:2px 6px;border-radius:4px;background:var(--blue-soft);color:var(--blue);text-transform:uppercase}
+  .issue-title{font-size:13px;color:var(--text);font-weight:600;margin:6px 0 4px;white-space:pre-wrap}
+  .issue-desc{font-size:12px;color:var(--muted);margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.5}
+  .issue-meta{font-size:11px;color:var(--muted);display:flex;gap:10px;margin-top:6px;flex-wrap:wrap}
+  .issue-meta b{color:var(--text);font-weight:600}
+
+  .issue-side{display:flex;flex-direction:column;gap:6px}
+  .badge{
+    padding:4px 8px;border-radius:5px;font-size:10px;font-weight:700;
+    letter-spacing:1px;text-transform:uppercase;display:inline-flex;align-items:center;gap:4px;
+    border:1px solid currentColor;width:fit-content;
+  }
+  .badge.high{color:var(--red);background:var(--red-soft)}
+  .badge.medium{color:var(--orange);background:var(--orange-soft)}
+  .badge.low{color:var(--green);background:var(--green-soft)}
+  .badge.open{color:var(--red);background:var(--red-soft)}
+  .badge.closed{color:var(--green);background:var(--green-soft)}
+  .badge.almost{color:var(--orange);background:var(--orange-soft)}
+
+  .issue-actions{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+  .icon-btn{
+    background:transparent;border:1px solid var(--border-2);color:var(--muted);
+    padding:5px 8px;border-radius:5px;font-size:11px;cursor:pointer;
+    display:inline-flex;align-items:center;gap:4px;
+  }
+  .icon-btn:hover{color:var(--accent);border-color:var(--accent)}
+
+  /* Empty */
+  .empty{text-align:center;padding:60px 20px;color:var(--muted)}
+  .empty h3{margin:6px 0;color:var(--text);font-weight:600}
+
+  /* Modal */
+  .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.7);display:none;align-items:center;justify-content:center;z-index:200;padding:20px;overflow-y:auto}
+  .modal-backdrop.active{display:flex}
+  .modal{background:var(--panel);border:1px solid var(--border-2);border-radius:12px;width:100%;max-width:780px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,0.5)}
+  .modal-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--panel);z-index:5}
+  .modal-header h3{margin:0;font-size:14px;letter-spacing:.5px}
+  .modal-body{padding:20px}
+  .modal-footer{padding:14px 20px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;background:var(--panel-2);position:sticky;bottom:0}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .form-grid .full{grid-column:1/-1}
+  .form-grid label{display:block;font-size:10px;color:var(--muted);letter-spacing:1.2px;text-transform:uppercase;margin-bottom:5px;font-weight:600}
+  .form-grid input,.form-grid textarea,.form-grid select{width:100%}
+  .close-x{background:transparent;border:none;color:var(--muted);font-size:22px;cursor:pointer}
+  .close-x:hover{color:var(--red)}
+
+  /* Diff view */
+  .diff-section{margin:12px 0;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
+  .diff-section h4{margin:0 0 8px;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)}
+  .diff-stats{display:flex;gap:14px;flex-wrap:wrap}
+  .diff-chip{padding:6px 12px;border-radius:6px;background:var(--panel-2);border:1px solid var(--border-2);font-size:11px;font-weight:600}
+  .diff-chip .num{font-size:18px;font-weight:800}
+  .diff-chip.new{color:var(--accent);border-color:var(--accent)}
+  .diff-chip.closed{color:var(--green);border-color:var(--green)}
+  .diff-chip.changed{color:var(--blue);border-color:var(--blue)}
+  .diff-chip.same{color:var(--muted)}
+
+  /* Stats panel */
+  .stats-panel{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+  .stat-card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px}
+  .stat-card h4{margin:0 0 10px;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)}
+  .bar{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:11px}
+  .bar .bar-label{flex:0 0 110px;color:var(--muted)}
+  .bar .bar-fill{flex:1;height:8px;background:var(--panel-2);border-radius:4px;overflow:hidden}
+  .bar .bar-fill > div{height:100%;background:var(--accent);border-radius:4px;transition:width .4s}
+  .bar .bar-num{flex:0 0 30px;text-align:right;font-family:monospace;font-weight:600}
+
+  /* legend */
+  .legend{display:flex;gap:14px;align-items:center;padding:10px 22px;border-bottom:1px solid var(--border);background:var(--panel);font-size:11px;color:var(--muted);flex-wrap:wrap}
+  .legend .lg-item{display:flex;align-items:center;gap:6px}
+  .legend .lg-bar{width:14px;height:3px;background:var(--accent);border-radius:2px}
+  .legend .lg-bar.blue{background:var(--blue)}
+  .legend .lg-bar.muted{background:var(--muted-2)}
+
+  /* PRINT — A3 high-quality */
+  @media print{
+    @page{size:A3 landscape;margin:10mm}
+    body{background:#fff;color:#000;font-size:11px}
+    header.topbar,.filters,.search-row,.legend,.modal-backdrop,.icon-btn,.btn,.view-tabs,.kpi::before{display:none !important}
+    .kpi-row{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;padding:6mm 0;border-bottom:2px solid #000}
+    .kpi{background:#fff;border:1px solid #888;color:#000;padding:8px}
+    .kpi-label,.kpi-sub{color:#444}
+    .kpi-value{color:#000}
+    .content{padding:6mm 0}
+    .issue-card{
+      background:#fff;border:1px solid #aaa;color:#000;page-break-inside:avoid;
+      grid-template-columns:60px 1fr 180px 0;
+    }
+    .issue-card .issue-actions{display:none}
+    .issue-main .proj-name{color:#000}
+    .issue-title{color:#000}
+    .issue-desc{color:#333;-webkit-line-clamp:unset;display:block}
+    .issue-meta b{color:#000}
+    .issue-meta{color:#444}
+    .issue-id{color:#666}
+    .badge{border:1px solid #000;background:#fff !important}
+    .badge.high{color:#c00}
+    .badge.open{color:#c00}
+    .badge.closed{color:#080}
+    .badge.medium,.badge.almost{color:#c60}
+    .category-header{border-bottom:1.5px solid #000;page-break-after:avoid}
+    .category-header .cat-name{color:#000}
+    .print-only{display:block !important}
+    .print-header{display:block !important}
+  }
+  .print-only{display:none}
+  .print-header{display:none;text-align:center;padding:10mm 0 5mm;border-bottom:2px solid #000;margin-bottom:5mm}
+  .print-header h1{margin:0 0 4px;font-size:22px;letter-spacing:1px}
+  .print-header .meta{font-size:11px;color:#444}
+
+  /* Diff modal table */
+  .diff-table{width:100%;border-collapse:collapse;margin-top:10px;font-size:12px}
+  .diff-table th{background:var(--panel-2);padding:8px 10px;text-align:left;font-size:10px;letter-spacing:1px;color:var(--muted);text-transform:uppercase;border-bottom:1px solid var(--border-2)}
+  .diff-table td{padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+  .diff-table tr.row-new{background:var(--accent-soft)}
+  .diff-table tr.row-closed{background:var(--green-soft)}
+  .diff-table tr.row-changed{background:var(--blue-soft)}
+
+  /* Notification */
+  .toast{position:fixed;bottom:20px;right:20px;background:var(--panel);border:1px solid var(--accent);color:var(--text);padding:12px 18px;border-radius:8px;font-size:12px;font-weight:600;z-index:300;animation:slideUp .3s ease;display:none}
+  .toast.show{display:block}
+  @keyframes slideUp{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+
+  /* Responsive */
+  @media (max-width:1100px){
+    .kpi-row{grid-template-columns:repeat(3,1fr)}
+    .issue-card{grid-template-columns:60px 1fr 1fr;gap:10px}
+    .issue-actions{flex-direction:row;justify-content:flex-start}
+    .stats-panel{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="topbar">
+  <div class="logo">
+    <div class="badge">I</div>
+    <div>
+      <div class="title">Issue Tracker</div>
+      <div class="subtitle">TDP Planning · Project Portfolio</div>
+    </div>
+  </div>
+  <div class="header-mid">
+    <span class="label">Snapshot</span>
+    <span class="date" id="snapshotDate">2026-04-23</span>
+  </div>
+  <div class="header-actions">
+    <button class="btn" onclick="openImportModal()" title="Import a new weekly Excel snapshot to compare against current data">⬆ Import Excel</button>
+    <button class="btn" onclick="exportExcel()">⬇ Export Excel</button>
+    <button class="btn" onclick="openDiffModal()" title="Compare last imported snapshot vs previous">🔍 Compare Weeks</button>
+    <button class="btn" onclick="openStatsModal()">📊 Stats</button>
+    <button class="btn btn-primary" onclick="openIssueModal()">+ New Issue</button>
+    <button class="btn" onclick="window.print()">🖨 Print A3</button>
+    <button class="btn" onclick="saveLocal()">💾 Save</button>
+  </div>
+</header>
+
+<!-- PRINT-ONLY HEADER -->
+<div class="print-header print-only">
+  <h1>TDP — PROJECTS ISSUE LOG (WEEKLY SUMMARY)</h1>
+  <div class="meta" id="printMeta"></div>
+</div>
+
+<!-- KPI ROW -->
+<div class="kpi-row" id="kpiRow"></div>
+
+<!-- FILTERS -->
+<div class="filters" id="filters"></div>
+
+<!-- LEGEND + SEARCH/VIEW TABS -->
+<div class="legend">
+  <div class="lg-item"><span class="lg-bar"></span> NEW THIS WEEK</div>
+  <div class="lg-item"><span class="lg-bar blue"></span> CHANGED SINCE LAST WEEK</div>
+  <div class="lg-item"><span class="lg-bar muted"></span> EXISTING / NO CHANGE</div>
+  <div class="lg-item">· Click row to edit · Auto-categorized · Inline actions for owner & recommendation</div>
+</div>
+
+<div class="search-row">
+  <input class="search" id="searchInput" placeholder="🔍 Search issue, project, description, manager…" oninput="render()" />
+  <div class="view-tabs">
+    <button class="view-tab active" data-view="category" onclick="setView('category')">By Category</button>
+    <button class="view-tab" data-view="project" onclick="setView('project')">By Project</button>
+    <button class="view-tab" data-view="severity" onclick="setView('severity')">By Severity</button>
+    <button class="view-tab" data-view="flat" onclick="setView('flat')">Flat List</button>
+  </div>
+</div>
+
+<!-- CONTENT -->
+<div class="content" id="content"></div>
+
+<!-- ISSUE MODAL -->
+<div class="modal-backdrop" id="issueModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="issueModalTitle">New Issue</h3>
+      <button class="close-x" onclick="closeIssueModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div>
+          <label>Project Name</label>
+          <input id="f_project_name" />
+        </div>
+        <div>
+          <label>Project Type</label>
+          <select id="f_project_type">
+            <option>OHTL</option><option>UGC</option><option>Substation</option>
+            <option>SS</option><option>UG</option><option>UGC / OHTL</option>
+            <option>CCTV</option><option>Other</option>
+          </select>
+        </div>
+        <div class="full">
+          <label>Issue (Title)</label>
+          <input id="f_issue" placeholder="Short issue title…" />
+        </div>
+        <div>
+          <label>Category</label>
+          <select id="f_category">
+            <option>Permits & Land</option>
+            <option>Design & Submittals</option>
+            <option>Materials & Logistics</option>
+            <option>Site & Execution</option>
+            <option>Contractual</option>
+            <option>Client / SEC Coordination</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div>
+          <label>Issue Manager / Owner</label>
+          <input id="f_manager" placeholder="e.g. Amr Yasser" />
+        </div>
+        <div>
+          <label>Severity</label>
+          <select id="f_severity"><option>High</option><option>Medium</option><option>Low</option></select>
+        </div>
+        <div>
+          <label>Status</label>
+          <select id="f_status"><option>Open</option><option>Almost Closed</option><option>Closed</option></select>
+        </div>
+        <div class="full">
+          <label>Issue Description</label>
+          <textarea id="f_description"></textarea>
+        </div>
+        <div class="full">
+          <label>Impact on Project</label>
+          <textarea id="f_impact"></textarea>
+        </div>
+        <div class="full">
+          <label>Last Communication (TDP)</label>
+          <textarea id="f_last_comm"></textarea>
+        </div>
+        <div class="full">
+          <label>Client Response / Required Action</label>
+          <textarea id="f_client_response"></textarea>
+        </div>
+        <div class="full">
+          <label>Recommended Action (Planner / PM)</label>
+          <textarea id="f_recommended_action" placeholder="What is the team recommending to resolve this?"></textarea>
+        </div>
+        <div class="full">
+          <label>Impact of Solving the Issue</label>
+          <textarea id="f_solving_impact" placeholder="What happens if this issue is resolved? e.g. Recovery of 30 days schedule, unblock structure erection, etc."></textarea>
+        </div>
+        <div>
+          <label>Date Logged</label>
+          <input type="date" id="f_date_logged" />
+        </div>
+        <div>
+          <label>Last Updated</label>
+          <input type="date" id="f_last_updated" />
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-danger" id="deleteBtn" onclick="deleteCurrentIssue()" style="margin-right:auto">🗑 Delete</button>
+      <button class="btn" onclick="closeIssueModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveIssue()">Save Issue</button>
+    </div>
+  </div>
+</div>
+
+<!-- IMPORT MODAL -->
+<div class="modal-backdrop" id="importModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Import Weekly Excel Snapshot</h3>
+      <button class="close-x" onclick="closeImportModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <p style="margin:0 0 14px;color:var(--muted);font-size:12px">
+        Upload your latest <b>Projects Issue Log</b> Excel file. The app will compare it against the
+        current snapshot and show which issues are NEW, CLOSED, or CHANGED.
+        Existing manager assignments, recommended actions, and solving impact notes will be preserved
+        for matching issues.
+      </p>
+      <input type="file" id="importFile" accept=".xlsx,.xls" />
+      <div style="margin-top:10px;font-size:11px;color:var(--muted)">
+        Expected columns: # · Project Name · Project Type · Issue · Issue Description · Impact on Project · Last Communication (TDP) · Client Response / Required Action · Status · Severity
+      </div>
+      <div id="importPreview" style="margin-top:14px"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeImportModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="processImport()">Process & Compare</button>
+    </div>
+  </div>
+</div>
+
+<!-- DIFF MODAL -->
+<div class="modal-backdrop" id="diffModal">
+  <div class="modal" style="max-width:1100px">
+    <div class="modal-header">
+      <h3>Weekly Diff — What Changed?</h3>
+      <button class="close-x" onclick="closeDiffModal()">×</button>
+    </div>
+    <div class="modal-body" id="diffBody"></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeDiffModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- STATS MODAL -->
+<div class="modal-backdrop" id="statsModal">
+  <div class="modal" style="max-width:900px">
+    <div class="modal-header">
+      <h3>Portfolio Issue Statistics</h3>
+      <button class="close-x" onclick="closeStatsModal()">×</button>
+    </div>
+    <div class="modal-body" id="statsBody"></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeStatsModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   TDP ISSUE TRACKER — main script
+   Single-page offline app. All data lives in `state` object.
+   ============================================================ */
+
+/* ---------- STATE ---------- */
+const SEED = {"issues":[{"project_name":"OHTL – Busaita 132kV","project_type":"OHTL","issue":"MOT Work Permit\nRejected","description":"Based on Letter No  11137/3  From MOT Received on 4 - March - 2026 , \nMinistery of transportation  has officially rejected the Permit to Work on the OHTL line because it’s Located inside the 100 M Road corridor and Advised SE / TDP to find alternative technical solution","impact":"All site activities (access roads, structure pads, and foundation works) are currently suspended. Suspension has been ongoing since October 2025","last_comm":"TDP has Sent a letter No 44 to Saudi Energy on 1 - April - 2026 informing the suspension of site activities to avoid any risk of legal violation","client_response":"No Response till date","status":"Open","severity":"High","snapshot":"2026-04-23","id":"ISS-001","category":"Permits & Land","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"Busiata B - 132 KV","project_type":"Substation","issue":"Land Ownership","description":"Following the official Handover Letter issued by Saudi Energy to TDP on 26 February 2026, the project team mobilized to commence site activities, specifically the scheduled soil investigation. However, prior to the start of work, a Saudi citizen filed a formal complaint to the Saudi Police authorities contesting the ownership of the land.\nConsequently, all site activities have been suspended till a legal clarification and resolution of land ownership is finalized with Saudi energy.","impact":"Suspention of site activities","last_comm":"TDP has sent aletter to sec on 9-april-2026  to SEC informing them about this issue and to expedite the Land owner ship transfere to continoue site activites","client_response":"No reply","status":"Open","severity":"High","snapshot":"2026-04-23","id":"ISS-002","category":"Permits & Land","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"Hota","project_type":"UGC","issue":"Readiness of SS 8720","description":"Readiness of SS 8720","impact":"The project is totally demobilized until the readiness of S/S 8720 in May 2025.                                                                                                                                                                                                                                                                        - Prevent the shutdown to complete the TDP scope of work (4 towers erection, 2 towers dismantling, and testing works).","last_comm":"TDP prepared a new baseline (not a revised) with a start date of Oct 2020 and an end date of Jan 2027, approved by SEC.                                                                          -TDP released the manufacturing of Power Cable Lot 2 and Fiber Optic Cable and sent the FAT to SEC for approval.                                                                                  - TDP will start the remaining works at the start of April 2026","client_response":"SEC approved EOT with TCC on 25 Aug 2026 and FAC on Jan 2027                                                                                                                -By verbal confirmation, SEC confirmed that the readiness of SS 8720 will be at the end of May 2026","status":"Closed","severity":"High","snapshot":"2026-04-23","id":"ISS-003","category":"Site & Execution","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"Hota","project_type":"UGC","issue":"Starting in Remaining Works","description":"\"Although the Excavation Permit for Section 03-TC1 was planned to start on 26-Mar-2026 and has already been opened, TDP has not commenced the work to date.\"","impact":"\"The delay in commencing Section 03-TC1 may have an impact on the overall project completion date.\"","last_comm":"\"TDP conducted a site visit to 8720 S.S to assess the site conditions and prepare the execution plan, including manpower and equipment allocation.“ and expected to start at end of Apr 2026.","client_response":"Permit opened on 26-Mar-2026","status":"Open","severity":"High","snapshot":"2026-04-23","id":"ISS-004","category":"Permits & Land","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"Hota","project_type":"UGC","issue":"Missing Materials","description":"\"When the project was suspended, all materials were moved from the site to storage and other sites. Currently, these materials are not available to proceed with the remaining work. Although the remaining work was planned to start on 26-Mar-2026, the project team only initiated new purchase orders on 30-Mar-2026 (lattice Steel , FOC accessories ,….)","impact":"\"The delay in commencing Sections may have an impact on the overall project completion date.\"","last_comm":"the project team only initiated new purchase orders on 30-Mar-2026.\"","client_response":"","status":"Open","severity":"High","snapshot":"2026-04-23","id":"ISS-005","category":"Materials & Logistics","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"Hota","project_type":"UGC","issue":"Power Cable LC","description":"The project team has not started excavation for SEC 03–TC01 because the LC for the power cable has not been opened yet.","impact":"\"The delay in commencing Sections impacted on starting excavation works and impacted on the overall project completion date.\"","last_comm":"The project team sent an email to the Procurement Department on 8-Apr-2026 to open the LC. The Procurement Department replied on the same day that it would be sent to Al Rajhi Bank to proceed with opening the LC.","client_response":"","status":"Closed","severity":"High","snapshot":"2026-04-23","id":"ISS-006","category":"Materials & Logistics","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"Hota","project_type":"UGC","issue":"safety officer","description":"The safety officer is currently under review by SEC.","impact":"\"The delay in commencing Sections impacted on starting excavation works and impacted on the overall project completion date.\"","last_comm":"TDP has sent an email to SEC stating that the excavation work has not started due to pending safety approval. At 02-Apr-2026","client_response":"No reply","status":"Open","severity":"High","snapshot":"2026-04-23","id":"ISS-007","category":"Site & Execution","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"ALULA","project_type":"UGC","issue":"Delay in starting the excavation works","description":"Delay in starting the excavation works Due to the unavailability of the environmental permit for the contractual route","impact":"This delay leads to a delay in all project activities and affects the overall progress percentage","last_comm":"An Environmental Study was requested from the Saudi Electricity Company (SEC) through official emails and letters in preparation for issuing the permit; however, after a prolonged delay, it has finally been issued on 07-Apr-2026.","client_response":"finally been issued on 07-Apr-2026.","status":"Closed","severity":"High","snapshot":"2026-04-23","id":"ISS-008","category":"Permits & Land","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"ALULA","project_type":"UGC","issue":"Location/ Co ordinates of RCU Northern BSP is not yet finalized","description":"Location/ Co ordinates of RCU Northern BSP is not yet finalized","impact":"Delay in the engineering design works for the sections near the substations","last_comm":"We have sent an email to SEC requesting the coordinates of the station.","client_response":"No Reply from SEC","status":"Open","severity":"High","snapshot":"2026-04-23","id":"ISS-009","category":"Other","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"OHTL – Busaita 380kV","project_type":"OHTL","issue":"Entry Point Constraints –\nTabarjal & Dawmat Substations","description":"The entry points into the existing substations at Tabarjal and Dawmat are constrained by the presence of existing overhead lines and the established Right of Way (ROW). This has prevented finalization of the plan and profile drawings for the first and last sections of both lines (Line-1: Start to PI-2; Line-2: PI-21 to End).","impact":"Delay in submission and approval of plan and profile drawings for the affected sections of both lines, directly impacting the engineering schedule and subsequent construction start for these critical entry sections.","last_comm":"Basemap for Dawmat submitted to SEC on 08-Mar-2026. Basemap for Tabarjal is in preparation and expected to be submitted on 11-Mar-2026.","client_response":"SEC to review and approve the submitted basemaps for Dawmat and Tabarjal at the earliest to allow TDP to finalize plan and profile drawings for the affected sections.","status":"Open","severity":"High","snapshot":"2026-04-23","id":"ISS-010","category":"Permits & Land","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"OHTL – Busaita 380kV","project_type":"OHTL","issue":"Concrete Supplier Approval\nPending – Line 2","description":"The concrete supplier for Line 2 foundation works has not yet received SEC approval. A PO delay combined with the pending SEC inspection approval has prevented TDP from commencing concrete supply and foundation works for Line 2.","impact":"Delay in foundation works for Line 2. All concrete pours for structure foundations on Line 2 are on hold pending the supplier's SEC approval.","last_comm":"A second inspection was conducted at the batch plant by end of February 2026. TDP is awaiting SEC's formal approval of the concrete supplier.","client_response":"SEC to issue formal approval for the Line 2 concrete batch plant supplier following the second inspection, to unblock foundation works.","status":"Closed","severity":"High","snapshot":"2026-04-23","id":"ISS-011","category":"Design & Submittals","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"OHTL – Busaita 380kV","project_type":"OHTL","issue":"Steel Tower Material Delivery\n– Missing & Delayed Parts","description":"Tower steel material deliveries are progressing slowly and a number of parts have been found missing or unaccounted for in the delivery records. This is affecting the ability to commence tower erection on schedule.","impact":"Delay in tower erection activities across the project. Construction cannot proceed at full productivity until all tower material parts are confirmed on site.","last_comm":"The Project Manager, Procurement team, and the supplier held a coordination meeting to address the delivery shortage. Delivery of missing parts is now in progress and expected to be completed by mid-March 2026.","client_response":"Supplier to confirm delivery schedule for all remaining and missing parts. SEC to be informed if tower erection milestone is at risk.","status":"Closed","severity":"High","snapshot":"2026-04-23","id":"ISS-012","category":"Materials & Logistics","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"OHTL – Busaita 380kV","project_type":"OHTL","issue":"Additional Foundation Templates\n– Procurement Delay","description":"The available number of foundation templates on site was insufficient to maintain the required productivity for foundation works. A PO for 12 additional templates was required but was delayed through the procurement process.","impact":"Delay in foundation works productivity across multiple locations. Insufficient templates limited the number of simultaneous foundation pours.","last_comm":"The Project Manager released the PO for 12 additional templates. As of the data date, 7 templates have been delivered to site, bringing the total on-site quantity to 17 templates.","client_response":"Supplier to complete delivery of the remaining 5 templates to site to achieve the full complement of 17+ units required for planned productivity.","status":"Open","severity":"High","snapshot":"2026-04-23","id":"ISS-013","category":"Site & Execution","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"OHTL – Busaita 380kV","project_type":"OHTL","issue":"Auguring Machine Unavailable\n– Equipment Department","description":"TDP requested an additional auguring machine from the Equipment Department to accelerate foundation drilling works. The Equipment Department confirmed that no auguring machine is currently available for deployment to this project.","impact":"Delay in foundation drilling works due to insufficient auguring capacity on site. This limits the number of foundation locations that can be worked simultaneously.","last_comm":"The Project Manager formally coordinated with the Equipment Department. The Equipment Department confirmed unavailability of an auger machine at this time. Alternative solutions are being explored.","client_response":"Equipment Department to identify and deploy an available auguring machine to the project site at the earliest. Alternatively, an external rental option to be considered if internal availability cannot be confirmed.","status":"Open","severity":"High","snapshot":"2026-04-23","id":"ISS-014","category":"Other","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"OHTL – Busaita 380kV","project_type":"OHTL","issue":"Structural Pad Delay –\nLine 2 (Insufficient Equipment)","description":"Structural pad works for Line 2 are behind schedule due to insufficient equipment deployed by the subcontractor on site. The subcontractor has not maintained adequate resources to progress pad works at the planned rate.","impact":"Delay in foundation works for Line 2. Structural pad completion is on the critical path for subsequent tower erection activities.","last_comm":"The Project Manager issued a formal instruction to the concerned subcontractor on 07-Mar-2026 to deploy additional resources and equipment to the site immediately.","client_response":"Subcontractor to confirm deployment plan and timeline for additional equipment. TDP to monitor and enforce compliance with the instruction issued on 07-Mar-2026.","status":"Open","severity":"High","snapshot":"2026-04-23","id":"ISS-015","category":"Site & Execution","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"OHTL – Busaita 380kV","project_type":"OHTL","issue":"Steel Tower Material Supply\nDelay Manufacturing","description":"Manufacturing of Steel Tower Materials will be delay due to insuffient raw materials  supply affected by conflict","impact":"Delay on Steel Tower Sorting/Assembly/Erection","last_comm":"TDP Top Management conduct coordination meeting with the suplier and issues Force Majure.","client_response":"TDP informed SEC with current setuation and with close coordination with the supplier to mitigate the delay.","status":"Open","severity":"High","snapshot":"2026-04-23","id":"ISS-016","category":"Materials & Logistics","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"OHTL – Busaita 380kV","project_type":"OHTL","issue":"Second Storage Area –\nDawmat (Fencing & Facilities)","description":"A second storage and laydown area is required in the Dawmat area to support Line 2 construction. Procurement and delivery of fencing materials and temporary facilities for this area were delayed, requiring additional resources to temporarily transfer materials between the first and second warehouse locations.","impact":"Additional effort and resources required to manage material transfers between warehouses. The second storage area could not be made fully operational until fencing and facilities were in place, affecting material management efficiency.","last_comm":"Fencing works at the second storage area commenced on 08-Mar-2026. All temporary facilities will be delivered and installed after the fencing is completed.","client_response":"No formal SEC client action required. Internal logistics matter. TDP to confirm completion of fencing and facilities installation.","status":"Open","severity":"High","snapshot":"2026-04-23","id":"ISS-017","category":"Materials & Logistics","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"SS – Busaita 380 BSP","project_type":"Substation","issue":"Civil Works Delay –\nDust-Free Milestone","description":"Multiple critical civil activities are delayed due to subcontractor Armara's material shortages (steel rebar, pipes, membrane, rails) and low productivity on grade beams, walls steelfixing, SGT foundation, and gantry. TDP-direct activities in the 132kV GIS Building and Control Building are also behind schedule.","impact":"Delay in achieving the dust-free condition for the Main Building, which is a key prerequisite for electrical and installation works.","last_comm":"Meeting held with Armara on 02-Mar-2026. Armara committed to deliver missing materials and issue PO for steel doors and painting. Reminder emails dispatched to expedite.","client_response":"","status":"Open","severity":"High","snapshot":"2026-04-23","id":"ISS-018","category":"Materials & Logistics","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"SS – Busaita 380 BSP","project_type":"Substation","issue":"Al Fanar SAS Proposal\nRejected","description":"Al Fanar submitted a SAS integration proposal that was rejected. Any change to the approved SAS configuration will invalidate already approved submittals (relay list, panel list, PLD, detailed protection design for 380kV).","impact":"Delay in engineering approvals and risk of resubmitting previously code-A approved documents, resulting in significant engineering and approval timeline setback.","last_comm":"Al Fanar's SAS integration proposal was rejected. TDP is waiting for meeting  to final this isuee","client_response":"","status":"Open","severity":"High","snapshot":"2026-04-23","id":"ISS-019","category":"Design & Submittals","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"SS – Busaita 380 BSP","project_type":"Substation","issue":"Hitachi GIS Delivery\nEnhancement Request","description":"TDP requested Hitachi Energy to advance the GIS delivery by 4 months to compensate for delays already experienced. Supporting documentation is ready for submission to Hitachi once final approval is received.","impact":"Delayed GIS delivery will directly impact electrical installation sequence, testing & commissioning, and the overall project completion date.","last_comm":"Meeting held with Hitachi on 28-Dec-2025. TDP requested delivery enhancement to August 2026. Awaiting Hitachi's final decision.","client_response":"Hitachi's formal confirmation of enhanced delivery date is pending. .","status":"Open","severity":"High","snapshot":"2026-04-23","id":"ISS-020","category":"Design & Submittals","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"SS – Busaita 380 BSP","project_type":"Substation","issue":"Security System SC\nNot Approved by SEC","description":"The nominated security system subcontractor (ITC) is not in SEC's approved vendor list, requiring a subcontractor change.","impact":"Delay in security system engineering submittals, material procurement, and installation works.","last_comm":"Clarification meeting conducted with SEC Security System team. TDP is waiting for the mechanical team to propose an alternative approved subcontractor.","client_response":"Supplier Has been rejected for Second time and SEC required Alternative supplier","status":"Open","severity":"High","snapshot":"2026-04-23","id":"ISS-021","category":"Contractual","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"SS – Busaita 380 BSP","project_type":"Substation","issue":"Force Majeure","description":"Force Majeure ( SPTC &  Hitachi Reactor, Hitachi GIS Dawmat )","impact":"Delay in delivery for SGT , Reactor & GIS of remote End ( Hitachi )","last_comm":"TDP Send a notification letter to SEC","client_response":"SEC replied to TDP to Find Alternative Solution","status":"Open","severity":"High","snapshot":"2026-04-23","id":"ISS-022","category":"Other","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"SS – Busaita A","project_type":"Substation","issue":"Civil Works Delay –\nDust-Free Milestone","description":"Multiple construction activities are behind schedule: scaffolding and steelfixing for Slab and columns pouring, productivity below target on column/wall steelfixing, and","impact":"Risk to achieving the dust-free condition for the main building, which directly gates E&I and equipment installation activities.","last_comm":"Regional construction manager has instructed the site team to prioritize and crash steelfixing works on the Main Building.","client_response":"","status":"Open","severity":"High","snapshot":"2026-04-23","id":"ISS-023","category":"Site & Execution","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"SS – Busaita A","project_type":"Substation","issue":"EOT & Variation Order\nApproval Pending","description":"TDP submitted an EOT claim for 9 months on 31-Aug-2025 following the site handover delay. SEC responded on 23-Oct-2025 requesting a negotiation meeting. TDP issued a follow-up letter on 19-Jan-2026 and provided the full variation requirements (soil report, quantity breakdown, and justification).","impact":"","last_comm":"TDP formal follow-up letter sent to SEC on 19-Jan-2026. Variation documentation fully submitted (soil report, QTY breakdown, justification).","client_response":"SEC to schedule and conduct the negotiation meeting and issue a formal response on the EOT and variation claim.","status":"Open","severity":"High","snapshot":"2026-04-23","id":"ISS-024","category":"Design & Submittals","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"SS – Busaita A","project_type":"Substation","issue":"Pending POs –\nMaterials Not Issued","description":"POs for MV cables, grounding material accessories, cable trays, and indoor lighting have not been issued. PRs are raised; POs are pending procurement processing.","impact":"Delay in material delivery to site will impact MV cable installation, grounding works","last_comm":"Under Procurement Process \nPR Done and Waiting PO for ( Trays , Grounding Access,)\n- Waiting Quotation from Procurement regarding to MV Cables","client_response":"","status":"Open","severity":"High","snapshot":"2026-04-23","id":"ISS-025","category":"Materials & Logistics","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"Rames-Rabie","project_type":"UGC","issue":"Right Of Way Approval","description":"Provide last update for ROW.","impact":"Delay in detailed cable route plan","last_comm":"TDP Send a letter to SEC in 15/4/2026 to provide the last update.","client_response":"","status":"Open","severity":"High","snapshot":"2026-04-23","id":"ISS-026","category":"Permits & Land","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"SS – Mawqaq 380kV","project_type":"Substation","issue":"Substation Location Change\n– Site Handover Impact","description":"SEC officially changed the substation location and issued a revised general layout under Contract Amendment No. 1 on 21-Oct-2025. The change also introduced additional scope items including a gatehouse with toilet and flood protection works.","impact":"The site handover was delayed and the general layout required a full redesign. TDP was required to carry out a time and cost impact study to quantify the effect of the location change and the additional scope introduced by Amendment No. 1.","last_comm":"TDP completed the time and cost impact study resulting from the location change and additional scope, and submitted the findings to SEC formally.","client_response":"SEC formally issued Contract Amendment No. 1 on 21-Oct-2025 confirming the new site location and revised general layout.","status":"Closed","severity":"High","snapshot":"2026-04-23","id":"ISS-027","category":"Site & Execution","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"SS – Mawqaq 380kV","project_type":"Substation","issue":"New Substation Levels –\nSite Grading Approval","description":"Following the substation relocation, the levels of the new site required re-survey and resubmission of the site grading drawings. Approval was delayed through multiple revision cycles, with Rev 05 ultimately receiving Code B approval from SEC on 10-Feb-2026.","impact":"The revised levels resulted in increased backfilling quantities and delayed the commencement of all construction works at the new site location until the grading drawings were formally approved.","last_comm":"TDP submitted site grading Rev 05 on 02-Feb-2026. Upon receiving Code B approval on 10-Feb-2026, TDP completed the time and cost impact study for the increased backfilling quantities and submitted the findings to SEC on 08-Mar-2026.","client_response":"SEC reviewed and approved site grading Rev 05 with Code B on 10-Feb-2026. No further client action required at this stage.","status":"Closed","severity":"High","snapshot":"2026-04-23","id":"ISS-028","category":"Design & Submittals","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"SS – Mawqaq 380kV","project_type":"Substation","issue":"GIB Routing Change –\nAmendment No. 2","description":"Contract Amendment No. 2, issued on 04-Dec-2025, required a change in the Gas Insulated Busbar (GIB) routing design. Hitachi refused to accept the Release for Manufacturing (RFM) on 21-Dec-2025 as the EHV GIS and HV GIS base designs had not yet received final approval, holding the manufacturing release.","impact":"Delay in issuing the manufacturing release to Hitachi for GIB components, which directly pushed the expected delivery date to 31-Jan-2027.","last_comm":"TDP submitted GIB design Rev 02 on 26-Jan-2026. Immediately upon receiving SEC approval on 01-Feb-2026, TDP sent the RFM to Hitachi and requested a confirmed delivery date.","client_response":"SEC approved GIB design Rev 02 on 01-Feb-2026. Hitachi confirmed the expected GIB delivery date as 31-Jan-2027.","status":"Closed","severity":"High","snapshot":"2026-04-23","id":"ISS-029","category":"Design & Submittals","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"SS – Mawqaq 380kV","project_type":"Substation","issue":"Soil Investigation Report\nApproval Delayed (RGF)","description":"Delay in soil investigation report approval from RGF","impact":"Delay in the foundation design Which affacted on the start of construction work.","last_comm":"Rev 02 approved Code B on 22-Jan-26","client_response":"","status":"Closed","severity":"High","snapshot":"2026-04-23","id":"ISS-030","category":"Design & Submittals","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"SS – Mawqaq 380kV","project_type":"Substation","issue":"Sub-Base Sample Approval\n& Material Supply Delay","description":"Delay in the approval of sub base sample and supply sub-base to site","impact":"Delay in the start of construction works at site","last_comm":"TDP installed a crusher at site, and until the approval of the subbase sample we will provide subbase from existing crusher in Hail for the major building, it was expect to be partially delivered on 07-Feb-2026 but started to delivered on 25-Feb-2026.","client_response":"","status":"Closed","severity":"High","snapshot":"2026-04-23","id":"ISS-031","category":"Design & Submittals","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"SS – Mawqaq 380kV","project_type":"Substation","issue":"Hitachi Variation Order –\n380kV GIB Scope Change","description":"A variation order arose from the GIB routing change introduced by Amendment No. 2. Hitachi submitted a commercial evaluation for the deleted and modified scope. TDP rejected Hitachi's offer as the proposed reduction of only USD 2 million was not acceptable given the extent of scope deletion. Advanced payment release was also tied to this commercial resolution.","impact":"*Delay in the advanced payment for Hitachi which effected on material delivery (Closed)\n*affacted on project budget","last_comm":"TDP formally confirm release of advanced payment and reject HITACHI Commercial evaluation offer for deleted scope. \nAnd TDP sent  remider on 09-Mar-26","client_response":"Hitachi studied and responsed to decrease only 2 Million $","status":"Open","severity":"High","snapshot":"2026-04-23","id":"ISS-032","category":"Contractual","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"SS – Mawqaq 380kV","project_type":"Substation","issue":"Precast Submittals Approval –\n132kV & Control Building","description":"Delay in the approval of precast submittals for 380kv building","impact":"Delay in approving the precast submittals held up the sub-structure drawing package, preventing commencement of civil construction for the 132kV GIS and Control buildings.","last_comm":"Meetings were held with SEC/EDD to address review comments. TDP resubmitted precast submittals in two lots as instructed. Rev 02 was submitted on 11-Feb-2026.","client_response":"SEC/EDD reviewed and issued Code B approval for precast submittals Rev 02 on 03-Mar-2026. No further client action required.","status":"Closed","severity":"High","snapshot":"2026-04-23","id":"ISS-033","category":"Design & Submittals","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"SS – Mawqaq 380kV","project_type":"Substation","issue":"Precast Submittals Approval –\n380kV Building","description":"Delay in the approval of precast submittals for 380kv building","impact":"Delay in submitting the sub-structure drawing and all of this will cause to delay in the construction activities at site","last_comm":"TDP resubmitted precast submittals as Rev 05 on 09-Mar-2026, incorporating all EDD comments from the Code D rejection of Rev 04.","client_response":"SEC/EDD approved Rev 05 as Code B on 15-Mar-2025","status":"Closed","severity":"High","snapshot":"2026-04-23","id":"ISS-034","category":"Design & Submittals","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"SS – Mawqaq 380kV","project_type":"Substation","issue":"Grounding Transformer Base\nDesign Approval Pending","description":"The base design for the grounding transformer, supplied by HYUSONG, is pending approval from TQD. HYUSONG has formally written to TQD stating that no additional type test is required for this equipment. TDP awaits TQD's official response.","impact":"Delay in the approval of the grounding transformer base design is holding up the manufacturing release and subsequent delivery of the grounding transformer to site.","last_comm":"TDP rasied this issue to HYUSONG,\nHYUSONG sent letter to TQD that there no need to make another type test","client_response":"Waiting for TQD reply on HYUSONG letter","status":"Open","severity":"High","snapshot":"2026-04-23","id":"ISS-035","category":"Design & Submittals","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"SS – Mawqaq 380kV","project_type":"Substation","issue":"Municipality Latter about the temporary site offices","description":"Municipality requested toapply through the Saudi Cities Investment Portal (Furas) to lease the site under the designation of \"temporary offices and warehouses\" in accordance with the Ministry's regulations","impact":"Cost","last_comm":"TDP sent email on 07-Apr-2026 to SEC that we already install the temporary site offices outside the sub station also it was installed in the SEC related area","client_response":"* Municipality sent a letter on 05-Apr-2026\n* SEC Replied on TDP Email \n•\tProvide written approval/permission from the landowner or relevant authority for the use of the land/premises, or\n•\tRemove the site office immediately and reinstate the area to its original condition without any further delay.","status":"Open","severity":"High","snapshot":"2026-04-23","id":"ISS-036","category":"Design & Submittals","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"SS – Mawqaq 380kV","project_type":"Substation","issue":"DSM base design","description":"DEM base design approval on hold dut to dig silent on hold in LOTAM","impact":"Delay in the delivery of DEM","last_comm":"TDP rasied this issue to Alhaider, it already emailed TQD","client_response":"Al Haider sent email to TQD for exceptional approval and waiting for them reply","status":"Open","severity":"High","snapshot":"2026-04-23","id":"ISS-037","category":"Design & Submittals","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"SS – Mawqaq 380kV","project_type":"Substation","issue":"AC & DC panel base design","description":"Delay in AC & DC panel base design due to delay in issuing the PO after alfanar raised its offer","impact":"Delay in the delivery of AC & DC panel","last_comm":"TDP rejected the new offer and requested from Alfanar to offer a fair price due to the new modification","client_response":"Alfanar sent a new offer higher than the old offer by about 1 Million SAR","status":"Open","severity":"High","snapshot":"2026-04-23","id":"ISS-038","category":"Design & Submittals","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"NEW SAMHA WIND 380/132 KV","project_type":"SS","issue":"The approval on AC&DC SLD","description":"Dependent on OSLD approval.","impact":"Delay in submission of AC & DC SLDs and subsequent approvals (502.5 MVA, Grounding Transformer, Protection Base Design, etc.).","last_comm":"","client_response":"1. We kindly request arranging a meeting with all relevant departments to ensure full alignment and mutual understanding that the project is following the unified design. This step will help to avoid duplication of efforts and timely approvals.","status":"Closed","severity":"High","snapshot":"2026-04-23","id":"ISS-039","category":"Design & Submittals","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"NEW SAMHA WIND 380/132 KV","project_type":"SS","issue":"Swapping issue","description":"1.\tBased on the attached letter with reference No TDP-LETTER-1220429-L-0045\nDated 11 of December 2025 we highlighted that there is a probability of swapping between SAMHA 9105 BSP and the remote end\n2.\tWe held meeting with the OHTL contractor and we requested for some information and confirmation from him side as per attached email and we followed up on the email several time without any feedback","impact":"1.The 380 kV gantry area and GIB routing are currently on hold.\n2.This is affecting the GIS base design and the release for manufacturing.\n3.The PDMS design and manufacturing, being a long-lead item, are also impacted.","last_comm":"During the site visit, we verified the circuit names at Al Dawadmi and Ar Rass. We walked along the transmission line during the site visit and identified the corresponding circuit names along with their allocation to mitigate this delay from SE Side.","client_response":"We need clear information confirm the CKT naming, its allocation, and the circuit breaker names.\nAnd The list of inputs required (Shared with the OHTL contractor).","status":"Almost Closed","severity":"High","snapshot":"2026-04-23","id":"ISS-040","category":"Permits & Land","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"NEW SAMHA WIND 380/132 KV","project_type":"SS","issue":"Remote End Input data","description":"Based on the attached letter with reference No TDP/LETTER/S-OUT-4400022917-0009 dated Nov. 20, 2025 and the attached letter with reference No TDP/LETTER/S-OUT-4400022917-0023 dated Nov. 30, 2025 we asked for some of input data for the remote end but till now not the right data shared","impact":"1.\tAll submittals related to the remote end","last_comm":"We followed up with the PDC and Sent several reminder to them without feedback","client_response":"Provide complete and correct remote end input data (AS-BUILT editable copy","status":"Open","severity":"Low","snapshot":"2026-04-23","id":"ISS-041","category":"Permits & Land","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"NEW SAMHA WIND 380/132 KV","project_type":"SS","issue":"Request for Approval of Manufacturer Adjustment for AMI & \nRevenue Metering Panels","description":"Based on the attached letter with No. TDP-LETTER-1220429-L-0055 dated 18 of December 2025 we submit this letter request your \napproval for the manufacturer modification related to the following items, with the \ndetails and justifications outlined in the letter","impact":"Finalize the Control & Protection, Telecom, SAS, and Metering systems with Al fanar as a package.\n2.Affect on the approval of the proposed manufacture list","last_comm":"We submitted the AMI and RM as a material submittal and received technical comments that are not related to the supplier name. However, the manufacturer list is still not closed.","client_response":"","status":"Open","severity":"High","snapshot":"2026-04-23","id":"ISS-042","category":"Design & Submittals","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"NEW SAMHA WIND 380/132 KV","project_type":"SS","issue":"ICS","description":"Based on the attached letter with reference No. TDP-SEC-1220429-L-0098 dated 01 of January 2025 we kindly request for some input data for Insulation Coordination Study (ICS)","impact":"affect the engineering \nactivities and the procurement process of surge arresters, noting that this equipment is \nconsidered a long lead item","last_comm":"We have received partial data from the SE Planning Department. For the missing information, we will proceed with reasonable assumptions and submit them for your review and approval.","client_response":"Provide this data for ICS input data ASAP","status":"Almost Closed","severity":"Medium","snapshot":"2026-04-23","id":"ISS-043","category":"Client / SEC Coordination","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"NEW SAMHA WIND 380/132 KV","project_type":"SS","issue":"Claim regarding to the gate house","description":"Based on the attached letter with reference No TDP-LETTER-1220429-L-0038 dated 10 of December 2025 we kindly request to arrange meeting with contract team","impact":"Pending resolution may impact site execution planning.","last_comm":"We followed up with the PDC and Sent several reminder to them.","client_response":"Arrange meeting with contract team.","status":"Open","severity":"Low","snapshot":"2026-04-23","id":"ISS-044","category":"Contractual","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"NEW SAMHA WIND 380/132 KV","project_type":"SS","issue":"Delay in Response from HICO regarding to the Reactor and Grounding transformer.","description":"The 80MVA 380KV bus shunt Reactor and Grounding Transformer still not approved Code-C","impact":"1.We didn't receive the manufacuring plan till now\n2.affecting on some of Civil drawing approval","last_comm":"","client_response":"","status":"Open","severity":"High","snapshot":"2026-04-23","id":"ISS-045","category":"Client / SEC Coordination","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"NEW SAMHA WIND 380/132 KV","project_type":"SS","issue":"Delay in Response from Alfanar","description":"1.Tillnow We didn't Receive the detail design for Protection panel\n2.Tillnow most of telecom system still Code-C\n3.Tillnow Control System still Code-C","impact":"1.May be the delivery of the material will be delayed","last_comm":"Alfanar informed us they will cover these delays during the manufacuring stage","client_response":"","status":"Open","severity":"Medium","snapshot":"2026-04-23","id":"ISS-046","category":"Design & Submittals","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"NEW SAMHA WIND 380/132 KV","project_type":"SS","issue":"80MVA 380KV bus shunt Reactor","description":"Due to the recent and unexpected notice from the supplier, We have infored that the bushing supplier Hitachi Micafil, \nthe delivery of the bushings originally planned for Samha Project will be inevitably delayed by nearly 20 months due to their severe production overload.","impact":"","last_comm":"Accordingly, we are trying with the supplier to change the supplier of Bushing  to Trench China, another SEC approved vendor.and we will submit for approval, If the supplier change is accepted, we anticipate that the bushings can be delivered to similar contractual delivery time","client_response":"","status":"Open","severity":"High","snapshot":"2026-04-23","id":"ISS-047","category":"Materials & Logistics","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"RE 9017","project_type":"Substation","issue":"Shutdown Schedule\nNot Confirmed by SEC","description":"SEC has not provided a confirmed date for the required shutdown to allow TDP to proceed with protection, telecommunication, and termination works.","impact":"All protection, telecom, and termination activities are on hold pending shutdown confirmation. This directly impacts the project's completion date.","last_comm":"TDP sent an official email to SEC on 15-Feb-2026 confirming TDP's full readiness to proceed with shutdown works.","client_response":"SEC to confirm the exact shutdown date at the earliest to allow TDP to mobilize and execute outstanding works.","status":"Open","severity":"High","snapshot":"2026-04-23","id":"ISS-048","category":"Site & Execution","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"UG-RE 9017","project_type":"UG","issue":"Shutdown Schedule","description":"No Confirmation Date from SEC for the Upcoming Shutdown Works","impact":"Delay in Installation , Termination , Tellecommunication and Protection Works","last_comm":"Replied mail on Feb 15,2026 >  Confirmation  in Readiness for TDP for the Upcoming Shutdown Works","client_response":"Waiting Sec Response till date","status":"Open","severity":"High","snapshot":"2026-04-23","id":"ISS-049","category":"Site & Execution","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"CCTV Project","project_type":"CCTV","issue":"C1 Certificate –\nSite Engineer","description":"The site engineer was required to hold a valid C1 SEC certificate before site access and work commencement could be permitted.","impact":"Delayed the start of all site activities for approximately 2 months.","last_comm":"TDP submitted the C1 issuance request to SEC on 20-Nov-2025 and completed all required training courses, with the C1 certificate obtained on 18-Jan-2026.","client_response":"SEC issued the C1 certificate on 18-Jan-2026.","status":"Closed","severity":"High","snapshot":"2026-04-23","id":"ISS-050","category":"Permits & Land","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"CCTV Project","project_type":"CCTV","issue":"SEC IDs for Workers\nNot Issued","description":"Workers could not access the site without valid SEC-issued identification, preventing mobilization.","impact":"Work commencement delayed by 29 days while IDs were being processed.","last_comm":"TDP submitted the SEC ID application on 21-Jan-2026.","client_response":"SEC issued all required worker IDs on 18-Feb-2026.","status":"Closed","severity":"High","snapshot":"2026-04-23","id":"ISS-051","category":"Site & Execution","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"CCTV Project","project_type":"CCTV","issue":"Work Permit Not\nIssued by SEC","description":"SEC work permit was required before any on-site activities could commence. Workers cannot access or work on site without a valid SEC permit.","impact":"Site access restricted for 29 days. No construction activities could be initiated.","last_comm":"TDP submitted the work permit application to SEC on 21-Jan-2026.","client_response":"SEC issued the work permit on 18-Feb-2026.","status":"Closed","severity":"High","snapshot":"2026-04-23","id":"ISS-052","category":"Permits & Land","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"UGC – Al Nazeem","project_type":"UGC","issue":"Missing Road Coordinates\n& Levels (Sec 10–18)","description":"Roads coordinates and levels from sec 10 up to sec 18 of the approved cable route","impact":"Hold the Construction works At (Sec. 10 : Sec. 18) and Cable manufacturing (Lot 3)","last_comm":"The site has been temporarily closed due to the unavailability of open-front work areas required to allow continuation of the planned activities.","client_response":"SEC / Municipality to provide confirmed road coordinates and levels for the approved cable route to unblock engineering and construction at Sections 10–18.","status":"Open","severity":"High","snapshot":"2026-04-23","id":"ISS-053","category":"Materials & Logistics","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"UGC – Al Nazeem","project_type":"UGC","issue":"Stop Work at Sections 1 & 2\n– Developer Route Change","description":"SEC instructed a stop of all construction works at Sections 1 and 2 because the area developer changed the street design, rendering the previously approved alignment void.","impact":"Construction works at Sections 1 and 2 are completely halted. Re-engineering of the affected sections is required. Site is closed in this area with no available work fronts.","last_comm":"New ROW approved. TDP is preparing a detailed revised route plan for submission.","client_response":"SEC to expedite review and approval of the revised route plan to release the stop-work order and allow construction to resume.","status":"Open","severity":"High","snapshot":"2026-04-23","id":"ISS-054","category":"Design & Submittals","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"UGC – Qiddiya UG-02","project_type":"UGC","issue":"Tunnel Design Not Finalized\n(Point-A to Point-B)","description":"The final design for the tunnel section from Point-A to Point-B has not been received from QIC. TDP cannot complete engineering submittals for the cables passing through the tunnel without this design.","impact":"Engineering submittals for the tunnel cable sections are on hold. The entire tunnel area is suspended pending receipt of the finalized tunnel design from QIC.","last_comm":"TDP has been submitting monthly follow-up requests to QIC. Area remains suspended and is being monitored.","client_response":"QIC (Client) to finalize and formally issue the tunnel structural design for the Point-A to Point-B section. This is required before TDP can proceed with engineering submittals, procurement of tunnel cable accessories, and construction execution for this section.","status":"Open","severity":"High","snapshot":"2026-04-23","id":"ISS-055","category":"Design & Submittals","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"UGC – Qiddiya UG-02","project_type":"UGC","issue":"Suspension of Works Inside\nQiddiya Gate – ROW Not Finalized","description":"QIC issued an official letter suspending all Engineering, Procurement, and Construction works inside the Qiddiya gate. The ROW for the HV corridor for UGC circuits inside the boundary has not been finalized. Limited trial pit works are ongoing outside the boundary only.","impact":"Majority of construction works inside the Qiddiya gate are on hold. Re-engineering will be required once circuits are released. Suspension officially extended to end of April 2026.","last_comm":"TDP is maintaining full readiness to mobilize resources immediately upon receipt of QIC's release notice for each section. TDP has formally communicated its readiness and resource availability to QIC.","client_response":"QIC to issue formal work-front release notices in stages as the ROW for each section is confirmed and available. QIC to provide TDP with sufficient advance notice (minimum 2 weeks) prior to each release to allow proper resource mobilization.","status":"Open","severity":"High","snapshot":"2026-04-23","id":"ISS-056","category":"Permits & Land","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"UGC – Qiddiya UG-02","project_type":"UGC","issue":"Utility Clashes – Circuits\n8061→8373 & 8070→8371","description":"Clashes with existing utilities were identified on two circuits outside the Qiddiya boundary: S/S 8061–8373 and S/S 8070–8371. Re-engineering is ongoing and permits from local authorities are being pursued to conduct trial pits.","impact":"Construction on both circuits is on hold pending resolution of utility clashes and receipt of local authority permits for trial pits.","last_comm":"Re-engineering is in progress to resolve utility clashes. TDP is pursuing local authority permits for trial pits.","client_response":"Local authorities to issue trial pit permits for the affected circuits. SEC (Client) to actively support and expedite the permit approvals from the concerned authorities to unblock construction on circuits S/S 8061–8373 and S/S 8070–8371.","status":"Open","severity":"High","snapshot":"2026-04-23","id":"ISS-057","category":"Permits & Land","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"UGC – Qiddiya UG-02","project_type":"UGC","issue":"Upper Plateau Super Elevation\nClash – ROW Realigned","description":"QIC delayed its response on the super elevation clash between 2 circuits in the Upper Plateau area. The area was suspended on 22-Apr-2025 and formally released on 16-Feb-2026 following approval of a new ROW.","impact":"Engineering phase was delayed and ROW had to be changed. Survey works are now ongoing to prepare the revised detailed route plan following the area release.","last_comm":"New ROW approved. Survey works underway to prepare the detailed route plan for resubmission.","client_response":"No further client action required. SEC to review and approve the revised route plan once submitted.","status":"Closed","severity":"High","snapshot":"2026-04-23","id":"ISS-058","category":"Permits & Land","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"UGC OHTL – Abha Asser","project_type":"UGC / OHTL","issue":"Aseer Municipality\nSuspension – UGC Sec 1 & OHTL","description":"Aseer Municipality officially suspended all construction works for UGC Section 1 and the OHTL portion of the project with effect from 05-Jan-2026. The suspension was issued directly by the municipality without prior notice.","impact":"All construction activities for UGC Section 1 and the OHTL portion are fully suspended. The project cannot progress on these portions until the suspension is formally lifted by the municipality.","last_comm":"TDP sent an official letter to SEC claiming for damages and requesting investigation and formal resolution of the suspension. EOT has been approved.","client_response":"SEC to coordinate urgently with Aseer Municipality to remove the suspension and issue TDP clearance to resume construction.","status":"Open","severity":"High","snapshot":"2026-04-23","id":"ISS-059","category":"Site & Execution","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"UGC OHTL – Abha Asser","project_type":"UGC / OHTL","issue":"Access Permission Pending –\nSection 6 Inside Abha North SS","description":"TDP is waiting for SEC–AMD to grant formal permission to access and commence construction for Section 6, which is located inside the Abha North Substation boundary.","impact":"Construction for Section 6 is completely on hold. No activities can commence inside the substation boundary without the SEC–AMD access permit.","last_comm":"TDP has formally communicated the requirement to SEC–AMD and is awaiting the access grant. No further action can be taken until permission is received.","client_response":"","status":"Open","severity":"High","snapshot":"2026-04-23","id":"ISS-060","category":"Site & Execution","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"","project_type":"","issue":"","description":"","impact":"","last_comm":"","client_response":"","status":"Open","severity":"Medium","snapshot":"2026-04-23","id":"ISS-061","category":"Other","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"","project_type":"","issue":"","description":"","impact":"","last_comm":"","client_response":"","status":"Open","severity":"Medium","snapshot":"2026-04-23","id":"ISS-062","category":"Other","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"","project_type":"","issue":"","description":"","impact":"","last_comm":"","client_response":"","status":"Open","severity":"Medium","snapshot":"2026-04-23","id":"ISS-063","category":"Other","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"","project_type":"","issue":"","description":"","impact":"","last_comm":"","client_response":"","status":"Open","severity":"Medium","snapshot":"2026-04-23","id":"ISS-064","category":"Other","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"},{"project_name":"","project_type":"","issue":"","description":"","impact":"","last_comm":"","client_response":"","status":"Open","severity":"Medium","snapshot":"2026-04-23","id":"ISS-065","category":"Other","recommended_action":"","solving_impact":"","manager":"","date_logged":"2026-04-23","last_updated":"2026-04-23"}],"previous_snapshot":[{"project_name":"New Shaqra OHTL 380KV","issue":"1. A delay in delivery dates from the insulator supplier.\n2. The cable route plan for the station\nClosed","status":"Open","severity":"High","description":"1. A delay in delivery dates from the insulator supplier has been observed and is impacting the project schedule.\n2. The cable route plan for station entry has not yet been finalized by AL FANAR, causing further delays to the cable works and affecting the overall project schedule. (line 01) Closed","impact":"1-Delay in Insulator Supplier Delivery:\nDelays in the project schedule due to the late delivery of materials.\n2-Unfinalized Cable Route Plan by AL FANAR:\nFurther delays in cable works and the overall project schedule are due to pending approval. Closed"},{"project_name":"Salwa OHTL 380KV","issue":"Permit in GCCIA","status":"Open","severity":"High","description":"Requiment Clearance for Passing for  passing under 400kV line","impact":"Delay in Foundation Design Approval(Under Pass Gantry)"},{"project_name":"Salwa OHTL 380KV","issue":"Delay in Delivery for Insulator and Line hardware","status":"Open","severity":"High","description":"Orginal Fat Confirmation is for 2 Lots (80% Lot 1 and 20 % lot 2) , Supplier Cahnge to up to 7  till July 2026","impact":"Materilal Delivery in Partial Basis, Lot 1 Delivery in Progress, Lot 2 FAT Completed"},{"project_name":"Baida 380 KV","issue":"Major Materials Delivery (SGT’s & Bus Reactors and Grounding Transformers BSP 9100)","status":"Closed","severity":"High","description":"TDP has proposed changing the manufacturer of the SGTs, Bus Reactors, and Grounding Transformers for BSP 9100. This proposal is aligned with the project schedule, as the delivery window of the originally listed manufacturer does not comply with the required project timeline.TDP is currently awaiting SEC approval to proceed with this change.","impact":"Delay in Design approvals and manufacturing of the materials."},{"project_name":"Baida 380 KV","issue":"Major Materials Delivery (Expansion of Afif BSP 9081 GIS)","status":"Open","severity":"High","description":"TDP has proposed changing the 380kV GIS for BSP 9081 from Hitachi Energy to Hyundai Heavy Industries (HHI) due to the delivery schedule of Hitachi not being aligned with the approved project baseline schedule.\nTDP is currently awaiting SEC approval to proceed with this change.","impact":"Delay in Design approvals and manufacturing of the materials."},{"project_name":"Baida 380 KV","issue":"SOW","status":"Open","severity":"High","description":"The Adaptor Connection between the Hitachi GIS in the RE 9081 and Siemens GIS inside BAIDA Nathel 9100 is considered out of our SOW in the Post Bid and during Tender stage and in the amendment 1 REV 01 SEC changed this SOW to be under EPC SOW.","impact":"Risk of delay to critical project milestones and overall completion date\n\nPotential non-compliance with the approved baseline schedule\n\nDelay in submitting GIS BD and SLD."},{"project_name":"Baida 380 KV","issue":"Delay in Submittals Approval (GLO)","status":"Closed","severity":"High","description":"GLO – Rev. 0 was sent on 8 Feb 2026 and Rev. 01 was sent on 26 Feb 2026. Both were rejected by SEC due to the need to change the building location","impact":"which caused a delay in the borehole location, equipment arrangement for all buildings, architectural layouts for all buildings, and site grading."},{"project_name":"Baida 380 KV","issue":"Delay in Submittals Approval (SLD)","status":"Closed","severity":"High","description":"SLD Rev. 0 was sent on 10 Feb 2026, and SEC replied with Code C on 17 Feb 2026. There was a clash in the Unified System between SEC and Siemens. A meeting was held on 10 Feb 2026. The submittal is ready to be sent but was put on hold due to the new SEC system (Oracle).","impact":"There is a delay in the Substation Base Design (GIS, Control, Protection, CT/VT, SLD, etc.)."},{"project_name":"Busiata 132 KV","issue":"Ministry of trasportation didn't issue the work permit for TDP to Work in the line","status":"Open","severity":"High","description":"The OHTL Route is parralle to the MOT Road. \nMOT is claiming that the OHTL Route should be out of it's 100 M Road corridor. And because of this MOT suspended all site activities","impact":"Delay in Construction activities"},{"project_name":"Rumah 380KV","issue":"For LINE-1 OPGW connection point","status":"Open","severity":"High","description":"For LINE-1 OPGW connection point required final alloting fibers to TDP from SEC.","impact":"Delay in Construction"},{"project_name":"Rumah 380KV","issue":"design clearence","status":"Open","severity":"High","description":"For LINE-1 Tapping Point design clearence according to alfanar design pending to finalize from SEC.","impact":"Delay in Design & Construction"},{"project_name":"Rumah 380KV","issue":"OPGW TYPE G655 ITP","status":"Open","severity":"High","description":"OPGW TYPE G655 ITP Approval pending from SEC. waiting for the ZTT  Pre-qualification for old design.","impact":"Delay In Material Procurememt and Construction"},{"project_name":"Bayan","issue":"CKT (C & D)","status":"Closed","severity":"High","description":"Delay in the outage for CKT C & CKT D","impact":"Delay in all works related to the remaining two CKTs (C & D) due to outage plan."},{"project_name":"Bayan","issue":"Reactor Area Energization","status":"Closed","severity":"High","description":"Reactor Area is ready for the energization since 17-Nov-2025","impact":"Delay to make partialy energization for SS 9020 which affacted on TCC date for the project"},{"project_name":"Bayan","issue":"Testing work 9097 SS","status":"Closed","severity":"High","description":"Work is suspended Via CSD due to non-readiness of CLT","impact":"Repated some Testing Activities and Varation order to CSD"},{"project_name":"Bayan","issue":"Swapping Issue","status":"Closed","severity":"High","description":"Miss comunication between the approved drawing for SS 9097 and the Exsiting OHTL","impact":"Change in GIS Material which will affact on project time schedule due to the repeted material , and installation and testing cycle and cost"},{"project_name":"Bayan","issue":"13.8 KV power cable","status":"Closed","severity":"High","description":"Issue to take route approvel and get the permits for 13.8 KV power cable from SS 9097 to SS 9046","impact":"Delay in the energization for SS 9097"},{"project_name":"Al-Qirah 380kV","issue":"Amendment - 1","status":"Open","severity":"High","description":"Change in Communication SOW with Amendment-1 that specifies the requirements of NEW OTN-DWDM Equipment at Al-Qirah Wind BSP &  Bisha-PV BSP and upgrading existing equipment at WDI BSP & BISH BSP","impact":"This Amendment will impact tbe cost of Communication Scope of Work and the cost assessment of the additional requirement is 44 Million S.R"},{"project_name":"Al-Qirah 380kV","issue":"Adding Guard/Gate House to Scope of Work","status":"Open","severity":"High","description":"SEC required a Guard / Gate House for Al-Qirah Wind BSP, which was not required in PTS or Pre-bid clarifications.  \nTDP inquired during Pre-Bid stage about exstance of Guard House Building as it is a part of HCIS requirements. SEC reply was to refer to the tender layout which didn’t include a Guard House Building","impact":"This issue will impact cost"},{"project_name":"Al-Qirah 380kV","issue":"Descoping for the GIB modifications SOW from TDP at Remote End (Najran-PV)","status":"Closed","severity":"High","description":"TDP required that the scope of GIB modification to be excluded from TDP SOW and to be assigned to Siemens. \nThis will make TDP SOW HGIS Installation","impact":"This issue will impact cost"},{"project_name":"Al-Qirah 380kV","issue":"Delay in ICS Submittal","status":"Open","severity":"High","description":"TDP Request ICS requirement from SEC at (30-Dec-2025) and since then the design consultant require more data, this cycle is delaying the submittal\nSurge arrestors BD submitted, this risk was taken to avoid more delay in this matter","impact":"Delay in surge arrestors design"},{"project_name":"Al-Qirah 380kV","issue":"Neutral Grounding Reactor","status":"Closed","severity":"High","description":"Delay from SEC in providing load flow calculations in order to proceed with PO for NGR.","impact":"Delay in NGR Design\nDelay in Delivery of NGR"},{"project_name":"Alula  OHTL 380KV","issue":"Environmental Permit","status":"Closed","severity":"High","description":"Non-start of Access Road works in the section from End to PI-133, despite engineering approval dated 02-Nov-2025.","impact":"delay in overall project progress due to restricted site access and risk of suspension of Access Road works in the section from End to PI-133."},{"project_name":"Alula  OHTL 380KV","issue":"Delay in the approval of all engineering submittals due to the prolonged review and multiple revision cycles","status":"Open","severity":"High","description":"Delay in the approval of all engineering submittals due to the prolonged review and multiple revision cycles because of Repeat assigning code C to all the engineering submittals","impact":"The delay in the approval of the Plan and Profile drawings has led to a delay in determining the final material quantities, and consequently delayed the issuance of Purchase Orders (POs) for the final quantities of all materials."},{"project_name":"Alula  OHTL 380KV","issue":"FAT dates for the insulators","status":"Open","severity":"High","description":"The proposed FAT dates for the insulators fall outside the approved project schedule, as they are all planned in 2027. The first FAT is in January 2027 and the last is in May 2027, while the contractual TCC is 24-Dec-2026..","impact":"The delay in the FAT dates will directly impact the installation works in the project schedule, which is expected to shift the TCC date accordingly"},{"project_name":"Substation 132/13.8kV PSS2 (SS8371)","issue":"Project suspend","status":"Open","severity":"High","description":"QID asked TDP to suspend Work at 28-01-2026 till review and complete all MOS & Safety Documentation","impact":"Delay in the remaining activities and delay of testing progress because of the UG suspention"},{"project_name":"Substation 132/13.8kV PSS2 (SS8372)","issue":"Project suspend","status":"Open","severity":"High","description":"QID asked TDP to suspend Work at 28-01-2026 till review and complete all MOS & Safety Documentation","impact":"Delay in the remaining activities and delay of testing progress because of the UG suspention"},{"project_name":"Substation 132/13.8kV PSS2 (SS8373)","issue":"Project suspend","status":"Open","severity":"High","description":"QID asked TDP to suspend Work at 28-01-2026 till review and complete all MOS & Safety Documentation","impact":"Delay in the remaining activities and delay of testing progress because of the UG suspention"},{"project_name":"Mahasen 380/115KV","issue":"Extension of Time and Cost Variation Approval","status":"Open","severity":"High","description":"Delay on approval for Extension of tome and cost variation (R00 submitted to SEC on 25, June 2025, meeting held with SEC on 31-8-2025 and request to simplify the letter and R01 resubmitted on 18-9-2025, SEC replied on 15-10-2025 to submit the evidence of key personnel's attendance and salaries, and R02 submitted on 16-12-2025)\nSEC requested on 30-3-2026 to resubmit the EOT with 10 months instead of 12 months.","impact":"Financial Impact"},{"project_name":"Mahasen 380/115KV","issue":"Delay on delivery for 380 Rem. material (SEC Scope)","status":"Open","severity":"High","description":"Delay on delivery for termination acc. (glands M25,M32) required for terminations","impact":"termination activity for the 380 kV GIS system"},{"project_name":"Mahasen 380/115KV","issue":"Delay on Alfanar response","status":"Open","severity":"High","description":"Delay on delivery for Remote end Protection Panels due to issue space in the panels","impact":"Installation Activities"},{"project_name":"Mahasen 380/115KV","issue":"Delay on invoices collection","status":"Open","severity":"High","description":"Delay on collect approved 3 invoices:\nInv. 13 (17,011,716) approved on 1-1-2026\nInv. 14 ( 10,168,709) approved on 4-2-2026\nInv. 15 (8,322,263) approved on 24-2-2026.","impact":"Financial Impact"},{"project_name":"Mahasen 380/115KV","issue":"Delay on delivery for instrumentaion cable","status":"Open","severity":"High","description":"Materials are ready and FAT didn’t conducted yet due to delay in ITP approval (supplier SEC approval issue)","impact":"Material delivery"},{"project_name":"Rames","issue":"Aramco Area","status":"Open","severity":"High","description":"Delay on starting works for ARAMCO's Sections from issuance of LUP till date ARAMCO permits are still being processed by ARAMCO affecting 9 Sections","impact":"Most crtical area on the route"},{"project_name":"Rames","issue":"SWCC Area","status":"Open","severity":"High","description":"Delay in starting in 11 sections (Re-route Study)","impact":"Most crtical area on the route"},{"project_name":"Rames","issue":"Jointing works","status":"Open","severity":"High","description":"Brugg Hold the jointing works in dewtaering area since 17-12-2025 (about 3 months) due to Water Salinity Analysis report and may required different material","impact":"Delay on jointing works"},{"project_name":"Qiddiya-OHTL1","issue":"Delay in Stage 1 Installation","status":"Open","severity":"High","description":"Delay in Installation of T#13 and T#06 ( Tapping Points)\nDelay in Dismantling Tower No 269/08","impact":"End date of stage 1 will be shifted to 08-Apr-2026 instead of 31-Mar-2026"},{"project_name":"Qiddiya-OHTL1","issue":"Project suspend","status":"Closed","severity":"High","description":"QID asked TDP to suspend Work at 28-01-2026 till review and complete all MOS & Safety Documentation","impact":"Delay in the remaining activities for Stage 1 and 2"},{"project_name":"Qiddiya-OHTL2","issue":"Project suspend","status":"Closed","severity":"High","description":"QID asked TDP to suspend Work at 28-01-2026 till review and complete all MOS & Safety Documentation","impact":"Delay to the remaining activities as we need 6 months to finish all Work from Starting Date"},{"project_name":"Qiddiya-OHTL2","issue":"Delay in Construction","status":"Closed","severity":"High","description":"Absence of approved Site Civil Engineer to proceed Work","impact":"Delay to the remaining activities as we need 6 months to finish all Work from Starting Date"},{"project_name":"Qiddiya-OHTL2","issue":"Private Farms","status":"Open","severity":"High","description":"Issuance of Contractual Amendment for Private Farms (approx. 53.8 km out of 107.8 km)","impact":"Delay in amendment approval postpones start of associated works"},{"project_name":"Qiddiya-OHTL2","issue":"Insulators Supply","status":"Open","severity":"High","description":"Delay in Insulator supply (long lead item) for both Taif Road and Private Farms sections","impact":"Estimated procurement Date Second Quarter of 2027 Instead of Jun-2026 and that delay stringing and line completion activities"},{"project_name":"Qiddiya-9078 380 Kv","issue":"Project suspend","status":"Open","severity":"High","description":"QID asked TDP to suspend Work at 28-01-2026 till review and complete all MOS & Safety Documentation","impact":"Delay in the remaining activities"},{"project_name":"Qiddiya-9078 380 Kv","issue":"Delay in delivery some material","status":"Open","severity":"High","description":"Delay in delivery of manhole Covers and Steel gratings","impact":"Delay in Concrete Works for Ducts and backfilling"},{"project_name":"MBS 02","issue":"HOLD of Testing  works CRK ( CD )","status":"Open","severity":"High","description":"HOLD of Testing works for CRK CD due to Non Avaliability of Ogaimi Scope ( Entrance SS)","impact":"Delay in Testing and Comissioning works"},{"project_name":"MBS 02","issue":"Scope of  Future Tunnels Portion III","status":"Open","severity":"Medium","description":"Required confirmation from SEC about Proposal's of Future tunnels  (Self exe or S/c ) with Prices breakdown","impact":"Delay in start Exeuction works of portion 3"},{"project_name":"MBS 04","issue":"Modifications of new route Plan","status":"Open","severity":"High","description":"SBF instructed  SEC to modify the route plan and after reviewed by TDP -Technical office they noticed that Duct Bank will be on the same location of Joint  which will reqire the relocation of joint withing CDB","impact":"Delay in Approval of Reoute Plan and continue execution works"},{"project_name":"Rumah 380KV","issue":"SEC","status":"Opne","severity":"High","description":"For Line-1 (PTS-22CO3002), final allocation of fibers to the TDP at the OPGW connection point is required from SEC.","impact":"Design and Construction"},{"project_name":"Rumah 380KV","issue":"TDP","status":"Opne","severity":"High","description":"For Line-1 (PTS-22CO3002), the gantry design for both the starting point (three gantries) and the end point (three gantries) is under preparation / requires finalization.","impact":"Design and Construction"},{"project_name":"","issue":"","status":"Open","severity":"Medium","description":"","impact":""},{"project_name":"","issue":"","status":"Open","severity":"Medium","description":"","impact":""},{"project_name":"","issue":"","status":"Open","severity":"Medium","description":"","impact":""},{"project_name":"","issue":"","status":"Open","severity":"Medium","description":"","impact":""},{"project_name":"","issue":"","status":"Open","severity":"Medium","description":"","impact":""}],"snapshot_date":"2026-04-23","previous_snapshot_date":"2026-04-16"};
+
+let state = {
+  issues: [],
+  previousSnapshot: [],
+  snapshotDate: '2026-04-23',
+  previousSnapshotDate: '2026-04-16',
+  filters:{ severity:'All', status:'All', type:'All', category:'All' },
+  view:'category',
+  search:'',
+  editingId:null,
+  pendingImport:null,
+};
+
+/* Try to load saved state from localStorage; otherwise use seed */
+function loadState(){
+  try{
+    const saved = localStorage.getItem('tdp_issue_tracker_v1');
+    if(saved){
+      const parsed = JSON.parse(saved);
+      state.issues = parsed.issues || SEED.issues;
+      state.previousSnapshot = parsed.previousSnapshot || SEED.previous_snapshot;
+      state.snapshotDate = parsed.snapshotDate || SEED.snapshot_date;
+      state.previousSnapshotDate = parsed.previousSnapshotDate || SEED.previous_snapshot_date;
+    } else {
+      state.issues = SEED.issues;
+      state.previousSnapshot = SEED.previous_snapshot;
+      state.snapshotDate = SEED.snapshot_date;
+      state.previousSnapshotDate = SEED.previous_snapshot_date;
+    }
+  } catch(e){
+    console.warn('localStorage unavailable, using seed', e);
+    state.issues = SEED.issues;
+    state.previousSnapshot = SEED.previous_snapshot;
+    state.snapshotDate = SEED.snapshot_date;
+    state.previousSnapshotDate = SEED.previous_snapshot_date;
+  }
+}
+
+function saveLocal(){
+  try{
+    localStorage.setItem('tdp_issue_tracker_v1', JSON.stringify({
+      issues: state.issues,
+      previousSnapshot: state.previousSnapshot,
+      snapshotDate: state.snapshotDate,
+      previousSnapshotDate: state.previousSnapshotDate,
+    }));
+    toast('Saved to local storage ✓');
+  } catch(e){
+    toast('⚠ Local save not available in this environment');
+  }
+}
+
+/* ---------- HELPERS ---------- */
+function norm(s){ return (s||'').toString().trim().toLowerCase().replace(/\s+/g,' '); }
+function sevClass(s){ const x = norm(s); if(x==='high') return 'high'; if(x==='medium') return 'medium'; if(x==='low') return 'low'; return 'medium'; }
+function statusClass(s){ const x = norm(s); if(x==='open') return 'open'; if(x==='closed') return 'closed'; if(x==='almost closed') return 'almost'; return 'open'; }
+function typeNorm(t){
+  const x=(t||'').toString().trim().toUpperCase();
+  if(!x) return 'Other';
+  if(x==='SUBSTATION' || x==='S/S' || x==='SS') return 'SS';
+  if(x==='UGC' || x==='UG') return 'UG';
+  if(x==='OHTL') return 'OHTL';
+  if(x.includes('UGC') && x.includes('OHTL')) return 'UG';
+  if(x==='CCTV') return 'Other';
+  return 'Other';
+}
+
+function categorize(issue, desc){
+  const t = (issue+' '+desc).toLowerCase();
+  if(/(permit|mot |land|corridor|environmental|right of way|row )/.test(t)) return 'Permits & Land';
+  if(/(design|submittal|sld|glo|approval|drawing|engineering)/.test(t)) return 'Design & Submittals';
+  if(/(delivery|material|supplier|manufactur|fat |shipment|cable|insulator|\blc\b|logistic)/.test(t)) return 'Materials & Logistics';
+  if(/(readiness|shutdown|access|site |demobil|mobiliz|execution|construction|safety)/.test(t)) return 'Site & Execution';
+  if(/(contract|sow|scope|variation|change order|eot|extension)/.test(t)) return 'Contractual';
+  if(/(client|sec |response|communication|reply|feedback|meeting)/.test(t)) return 'Client / SEC Coordination';
+  return 'Other';
+}
+
+function uniqueId(){
+  let max = 0;
+  state.issues.forEach(i=>{
+    const m = (i.id||'').match(/ISS-(\d+)/);
+    if(m) max = Math.max(max, parseInt(m[1]));
+  });
+  return 'ISS-'+String(max+1).padStart(3,'0');
+}
+
+/* Match key for diffing — project + issue title (normalized) */
+function matchKey(it){ return norm(it.project_name) + '||' + norm(it.issue); }
+
+/* ---------- DIFF / TAGGING ---------- */
+function tagIssues(){
+  const prevMap = new Map();
+  state.previousSnapshot.forEach(p => prevMap.set(matchKey(p), p));
+  state.issues.forEach(it=>{
+    const key = matchKey(it);
+    const prev = prevMap.get(key);
+    if(!prev){
+      it._diff = 'new';
+    } else {
+      // Compare status/severity/desc/impact
+      const changed =
+        norm(prev.status)!==norm(it.status) ||
+        norm(prev.severity)!==norm(it.severity) ||
+        norm(prev.description)!==norm(it.description) ||
+        norm(prev.impact)!==norm(it.impact);
+      it._diff = changed ? 'changed' : 'same';
+    }
+  });
+}
+
+/* ---------- KPIs ---------- */
+function renderKPIs(){
+  const total = state.issues.length;
+  const open = state.issues.filter(i=>norm(i.status)==='open').length;
+  const closed = state.issues.filter(i=>norm(i.status)==='closed').length;
+  const almost = state.issues.filter(i=>norm(i.status)==='almost closed').length;
+  const high = state.issues.filter(i=>norm(i.severity)==='high' && norm(i.status)!=='closed').length;
+  const newCount = state.issues.filter(i=>i._diff==='new').length;
+  const projects = new Set(state.issues.map(i=>i.project_name)).size;
+
+  const kpis = [
+    {label:'TOTAL ISSUES', value:total, sub:`Across ${projects} projects`, cls:''},
+    {label:'OPEN', value:open, sub:'Active follow-up needed', cls:'red'},
+    {label:'ALMOST CLOSED', value:almost, sub:'Pending final action', cls:'orange'},
+    {label:'CLOSED', value:closed, sub:'Resolved this period', cls:'green'},
+    {label:'HIGH SEVERITY', value:high, sub:'Critical · open only', cls:'red'},
+    {label:'NEW THIS WEEK', value:newCount, sub:`vs ${state.previousSnapshotDate}`, cls:''},
+  ];
+
+  document.getElementById('kpiRow').innerHTML = kpis.map(k=>`
+    <div class="kpi ${k.cls}">
+      <div class="kpi-label"><span class="dot"></span>${k.label}</div>
+      <div class="kpi-value">${k.value}</div>
+      <div class="kpi-sub">${k.sub}</div>
+    </div>
+  `).join('');
+}
+
+/* ---------- FILTERS ---------- */
+function renderFilters(){
+  const sevs=['All','High','Medium','Low'];
+  const stats=['All','Open','Almost Closed','Closed'];
+  const types = ['All', ...Array.from(new Set(state.issues.map(i=>typeNorm(i.project_type)))).sort()];
+  const cats = ['All', ...Array.from(new Set(state.issues.map(i=>i.category||'Other'))).sort()];
+
+  const html = `
+    <div class="filter-group">
+      <span class="grp-label">Severity</span>
+      ${sevs.map(s=>`<button class="pill ${s!=='All'?'sev-'+s.toLowerCase():''} ${state.filters.severity===s?'active':''}" onclick="setFilter('severity','${s}')">${s!=='All'?'<span class=pdot></span>':''}${s}</button>`).join('')}
+    </div>
+    <div class="filter-group">
+      <span class="grp-label">Status</span>
+      ${stats.map(s=>`<button class="pill ${s!=='All'?'st-'+s.toLowerCase().replace(' ','-'):''} ${state.filters.status===s?'active':''}" onclick="setFilter('status','${s}')">${s!=='All'?'<span class=pdot></span>':''}${s}</button>`).join('')}
+    </div>
+    <div class="filter-group">
+      <span class="grp-label">Type</span>
+      ${types.map(s=>`<button class="pill ${state.filters.type===s?'active':''}" onclick="setFilter('type','${s}')">${s}</button>`).join('')}
+    </div>
+    <div class="filter-group">
+      <span class="grp-label">Category</span>
+      ${cats.map(s=>`<button class="pill ${state.filters.category===s?'active':''}" onclick="setFilter('category','${escapeAttr(s)}')">${s}</button>`).join('')}
+    </div>
+  `;
+  document.getElementById('filters').innerHTML = html;
+}
+
+function setFilter(key,val){ state.filters[key]=val; render(); }
+function setView(v){
+  state.view = v;
+  document.querySelectorAll('.view-tab').forEach(t=>t.classList.toggle('active', t.dataset.view===v));
+  render();
+}
+
+/* ---------- FILTER PIPELINE ---------- */
+function getFiltered(){
+  const q = norm(state.search);
+  return state.issues.filter(it=>{
+    if(state.filters.severity!=='All' && norm(it.severity)!==norm(state.filters.severity)) return false;
+    if(state.filters.status!=='All' && norm(it.status)!==norm(state.filters.status)) return false;
+    if(state.filters.type!=='All' && typeNorm(it.project_type)!==state.filters.type) return false;
+    if(state.filters.category!=='All' && (it.category||'Other')!==state.filters.category) return false;
+    if(q){
+      const blob = norm([it.project_name,it.issue,it.description,it.impact,it.last_comm,it.client_response,it.manager,it.recommended_action,it.solving_impact,it.id].join(' '));
+      if(!blob.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+/* ---------- GROUPING ---------- */
+function groupBy(arr, fn){
+  const out = {};
+  arr.forEach(x=>{ const k = fn(x)||'—'; if(!out[k]) out[k]=[]; out[k].push(x); });
+  return out;
+}
+
+/* ---------- RENDER ---------- */
+function render(){
+  state.search = document.getElementById('searchInput')?.value || '';
+  tagIssues();
+  renderKPIs();
+  renderFilters();
+
+  const filtered = getFiltered();
+  const content = document.getElementById('content');
+
+  if(filtered.length===0){
+    content.innerHTML = `<div class="empty"><h3>No issues match the current filters</h3><div>Try clearing filters or search.</div></div>`;
+    return;
+  }
+
+  let groups;
+  if(state.view==='category'){
+    groups = groupBy(filtered, i=>i.category||'Other');
+  } else if(state.view==='project'){
+    groups = groupBy(filtered, i=>i.project_name||'—');
+  } else if(state.view==='severity'){
+    groups = groupBy(filtered, i=>i.severity||'Medium');
+  } else {
+    groups = {'All Issues': filtered};
+  }
+
+  const order = state.view==='severity' ? ['High','Medium','Low'] : Object.keys(groups).sort();
+  let html = '';
+  order.forEach(k=>{
+    if(!groups[k]) return;
+    const items = groups[k];
+    html += `<div class="category-header"><div class="cat-name">${escapeHtml(k)}</div><div class="cat-count">${items.length} ${items.length===1?'issue':'issues'}</div></div>`;
+    items.forEach(it=>{ html += renderCard(it); });
+  });
+
+  content.innerHTML = html;
+
+  // print meta
+  document.getElementById('printMeta').innerHTML = `Snapshot: <b>${state.snapshotDate}</b> · Total Issues: <b>${state.issues.length}</b> · Filter: ${describeFilter()}`;
+}
+
+function describeFilter(){
+  const f = state.filters;
+  const parts=[];
+  if(f.severity!=='All') parts.push('Severity='+f.severity);
+  if(f.status!=='All') parts.push('Status='+f.status);
+  if(f.type!=='All') parts.push('Type='+f.type);
+  if(f.category!=='All') parts.push('Category='+f.category);
+  return parts.length?parts.join(' · '):'All';
+}
+
+function renderCard(it){
+  const diffCls = it._diff==='new'?'new-row':(it._diff==='changed'?'changed-row':'');
+  const diffBadge = it._diff==='new' ? '<div class="badge-new">New</div>' :
+                    it._diff==='changed' ? '<div class="badge-changed">Changed</div>' : '';
+  return `
+    <div class="issue-card ${diffCls}" onclick="openIssueModal('${it.id}')" style="cursor:pointer">
+      <div class="issue-id">
+        ${it.id}
+        ${diffBadge}
+      </div>
+      <div class="issue-main">
+        <div class="proj">
+          <span class="proj-name">${escapeHtml(it.project_name)}</span>
+          <span class="proj-type">${escapeHtml(typeNorm(it.project_type))}</span>
+          <span class="proj-cat">${escapeHtml(it.category||'Other')}</span>
+        </div>
+        <div class="issue-title">${escapeHtml(it.issue)}</div>
+        <div class="issue-desc">${escapeHtml(it.description||'—')}</div>
+        <div class="issue-meta">
+          <span><b>Impact:</b> ${escapeHtml(truncate(it.impact,140))||'—'}</span>
+          ${it.manager?`<span><b>Owner:</b> ${escapeHtml(it.manager)}</span>`:''}
+          ${it.recommended_action?`<span><b>Recommended:</b> ${escapeHtml(truncate(it.recommended_action,80))}</span>`:''}
+        </div>
+      </div>
+      <div class="issue-side">
+        <div class="badge ${sevClass(it.severity)}">${escapeHtml(it.severity||'—')}</div>
+        <div class="badge ${statusClass(it.status)}">${escapeHtml(it.status||'—')}</div>
+        ${it.last_updated?`<div style="font-size:10px;color:var(--muted);margin-top:4px">Updated: ${escapeHtml(it.last_updated)}</div>`:''}
+      </div>
+      <div class="issue-actions" onclick="event.stopPropagation()">
+        <button class="icon-btn" onclick="openIssueModal('${it.id}')">✏ Edit</button>
+        <button class="icon-btn" onclick="cloneIssue('${it.id}')">⎘ Clone</button>
+        <button class="icon-btn" onclick="quickClose('${it.id}')">✓ Close</button>
+      </div>
+    </div>`;
+}
+
+function truncate(s,n){ s=s||''; return s.length>n?s.slice(0,n)+'…':s; }
+function escapeHtml(s){ return (s==null?'':String(s)).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function escapeAttr(s){ return escapeHtml(s).replace(/'/g,"\\'"); }
+
+/* ---------- ISSUE MODAL ---------- */
+function openIssueModal(id){
+  const isNew = !id;
+  state.editingId = id || null;
+  document.getElementById('issueModalTitle').textContent = isNew?'New Issue':'Edit Issue · '+id;
+  document.getElementById('deleteBtn').style.display = isNew?'none':'inline-flex';
+
+  const it = isNew ? {} : state.issues.find(x=>x.id===id) || {};
+  document.getElementById('f_project_name').value = it.project_name||'';
+  document.getElementById('f_project_type').value = typeNorm(it.project_type)||'OHTL';
+  document.getElementById('f_issue').value = it.issue||'';
+  document.getElementById('f_category').value = it.category||'Other';
+  document.getElementById('f_manager').value = it.manager||'';
+  document.getElementById('f_severity').value = (it.severity||'High').replace(/\s+$/,'');
+  document.getElementById('f_status').value = it.status||'Open';
+  document.getElementById('f_description').value = it.description||'';
+  document.getElementById('f_impact').value = it.impact||'';
+  document.getElementById('f_last_comm').value = it.last_comm||'';
+  document.getElementById('f_client_response').value = it.client_response||'';
+  document.getElementById('f_recommended_action').value = it.recommended_action||'';
+  document.getElementById('f_solving_impact').value = it.solving_impact||'';
+  document.getElementById('f_date_logged').value = it.date_logged||state.snapshotDate;
+  document.getElementById('f_last_updated').value = it.last_updated||state.snapshotDate;
+
+  document.getElementById('issueModal').classList.add('active');
+}
+function closeIssueModal(){ document.getElementById('issueModal').classList.remove('active'); state.editingId=null; }
+
+function saveIssue(){
+  const data = {
+    project_name: document.getElementById('f_project_name').value.trim(),
+    project_type: document.getElementById('f_project_type').value,
+    issue: document.getElementById('f_issue').value.trim(),
+    category: document.getElementById('f_category').value,
+    manager: document.getElementById('f_manager').value.trim(),
+    severity: document.getElementById('f_severity').value,
+    status: document.getElementById('f_status').value,
+    description: document.getElementById('f_description').value.trim(),
+    impact: document.getElementById('f_impact').value.trim(),
+    last_comm: document.getElementById('f_last_comm').value.trim(),
+    client_response: document.getElementById('f_client_response').value.trim(),
+    recommended_action: document.getElementById('f_recommended_action').value.trim(),
+    solving_impact: document.getElementById('f_solving_impact').value.trim(),
+    date_logged: document.getElementById('f_date_logged').value,
+    last_updated: document.getElementById('f_last_updated').value,
+  };
+  if(!data.project_name || !data.issue){ toast('⚠ Project Name and Issue are required'); return; }
+
+  if(state.editingId){
+    const i = state.issues.findIndex(x=>x.id===state.editingId);
+    if(i>=0) state.issues[i] = {...state.issues[i], ...data};
+    toast('Issue updated ✓');
+  } else {
+    state.issues.push({id:uniqueId(), ...data});
+    toast('Issue added ✓');
+  }
+  saveLocal();
+  closeIssueModal();
+  render();
+}
+function deleteCurrentIssue(){
+  if(!state.editingId) return;
+  if(!confirm('Delete this issue permanently?')) return;
+  state.issues = state.issues.filter(x=>x.id!==state.editingId);
+  saveLocal();
+  closeIssueModal();
+  render();
+  toast('Issue deleted');
+}
+function cloneIssue(id){
+  event.stopPropagation();
+  const src = state.issues.find(x=>x.id===id);
+  if(!src) return;
+  const copy = {...src, id:uniqueId(), issue:src.issue+' (copy)'};
+  state.issues.push(copy);
+  saveLocal();
+  render();
+  toast('Issue cloned ✓');
+}
+function quickClose(id){
+  event.stopPropagation();
+  const it = state.issues.find(x=>x.id===id);
+  if(!it) return;
+  it.status = 'Closed';
+  it.last_updated = new Date().toISOString().slice(0,10);
+  saveLocal();
+  render();
+  toast('Marked Closed ✓');
+}
+
+/* ---------- IMPORT EXCEL ---------- */
+function openImportModal(){ document.getElementById('importModal').classList.add('active'); document.getElementById('importPreview').innerHTML=''; }
+function closeImportModal(){ document.getElementById('importModal').classList.remove('active'); state.pendingImport=null; }
+
+function processImport(){
+  const f = document.getElementById('importFile').files[0];
+  if(!f){ toast('⚠ Please select an Excel file'); return; }
+  const reader = new FileReader();
+  reader.onload = function(e){
+    try{
+      const data = new Uint8Array(e.target.result);
+      const wb = XLSX.read(data, {type:'array'});
+      const sheet = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(sheet, {header:1, defval:''});
+
+      // Find header row
+      let hdrIdx = -1;
+      for(let i=0;i<Math.min(rows.length,10);i++){
+        const r = rows[i].map(x=>String(x).toLowerCase());
+        if(r.includes('project name') || r.some(c=>c.includes('project name'))){
+          hdrIdx = i; break;
+        }
+      }
+      if(hdrIdx<0){ toast('⚠ Could not find header row. Expecting "Project Name" column.'); return; }
+      const hdr = rows[hdrIdx].map(x=>String(x).trim());
+      const idx = name => hdr.findIndex(h=>h.toLowerCase().includes(name.toLowerCase()));
+
+      const colProj = idx('project name');
+      const colType = idx('project type');
+      const colIssue = idx('issue');  // first matching
+      const colDesc = hdr.findIndex(h=>h.toLowerCase().includes('issue description'));
+      const colImpact = idx('impact on project');
+      const colComm = hdr.findIndex(h=>h.toLowerCase().includes('last communication'));
+      const colResp = hdr.findIndex(h=>h.toLowerCase().includes('client response') || h.toLowerCase().includes('required action'));
+      const colStatus = idx('status');
+      const colSev = idx('severity');
+
+      const issues = [];
+      for(let i=hdrIdx+1;i<rows.length;i++){
+        const r = rows[i];
+        if(!r || r.every(c=>String(c).trim()==='')) continue;
+        const proj = String(r[colProj]||'').trim();
+        const issueText = String(r[colIssue]||'').trim();
+        if(!proj || !issueText) continue;
+        issues.push({
+          project_name: proj,
+          project_type: String(r[colType]||'').trim(),
+          issue: issueText,
+          description: String(r[colDesc]||'').trim(),
+          impact: String(r[colImpact]||'').trim(),
+          last_comm: String(r[colComm]||'').trim(),
+          client_response: String(r[colResp]||'').trim(),
+          status: String(r[colStatus]||'Open').trim(),
+          severity: String(r[colSev]||'Medium').trim(),
+        });
+      }
+
+      if(issues.length===0){ toast('⚠ No issue rows found'); return; }
+      state.pendingImport = issues;
+      previewImport(issues);
+    } catch(err){
+      console.error(err);
+      toast('⚠ Failed to parse Excel: '+err.message);
+    }
+  };
+  reader.readAsArrayBuffer(f);
+}
+
+function previewImport(issues){
+  // Compute diff against current issues
+  const currentMap = new Map();
+  state.issues.forEach(i=>currentMap.set(matchKey(i), i));
+  let nNew=0, nChanged=0, nSame=0;
+  const incoming = new Set();
+  issues.forEach(i=>{
+    const k = matchKey(i); incoming.add(k);
+    const ex = currentMap.get(k);
+    if(!ex){ nNew++; }
+    else {
+      const changed = norm(ex.status)!==norm(i.status) || norm(ex.severity)!==norm(i.severity) ||
+                      norm(ex.description)!==norm(i.description) || norm(ex.impact)!==norm(i.impact);
+      if(changed) nChanged++; else nSame++;
+    }
+  });
+  const nClosed = state.issues.filter(i=>!incoming.has(matchKey(i))).length;
+
+  document.getElementById('importPreview').innerHTML = `
+    <div class="diff-section">
+      <h4>Preview — ${issues.length} rows parsed</h4>
+      <div class="diff-stats">
+        <div class="diff-chip new"><span class="num">${nNew}</span> New</div>
+        <div class="diff-chip changed"><span class="num">${nChanged}</span> Changed</div>
+        <div class="diff-chip same"><span class="num">${nSame}</span> Unchanged</div>
+        <div class="diff-chip closed"><span class="num">${nClosed}</span> Disappeared (auto-closed)</div>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-top:10px">
+        ✓ Existing manager assignments, recommended actions, and solving-impact notes will be PRESERVED for matching issues.<br>
+        ✓ Issues that disappeared from the new file will be marked CLOSED (you can review later).<br>
+        ✓ This becomes the new current snapshot; the old current snapshot becomes the previous reference.
+      </div>
+    </div>
+  `;
+}
+
+function applyImport(){
+  if(!state.pendingImport) return;
+
+  // Move current to previous
+  const oldSnapshotDate = state.snapshotDate;
+  const oldIssues = state.issues.map(i=>({
+    project_name:i.project_name, issue:i.issue, status:i.status,
+    severity:i.severity, description:i.description, impact:i.impact
+  }));
+
+  // Build map of existing for preserving manager/recommendations/solving impact
+  const exMap = new Map();
+  state.issues.forEach(i=>exMap.set(matchKey(i), i));
+
+  // Build new issue list
+  const today = new Date().toISOString().slice(0,10);
+  const incoming = state.pendingImport;
+  const newIssues = [];
+  const incomingKeys = new Set();
+  incoming.forEach(it=>{
+    const k = matchKey(it); incomingKeys.add(k);
+    const ex = exMap.get(k);
+    if(ex){
+      // Update existing — preserve enriched fields
+      newIssues.push({
+        ...ex,
+        project_name: it.project_name,
+        project_type: it.project_type || ex.project_type,
+        issue: it.issue,
+        description: it.description || ex.description,
+        impact: it.impact || ex.impact,
+        last_comm: it.last_comm || ex.last_comm,
+        client_response: it.client_response || ex.client_response,
+        status: it.status || ex.status,
+        severity: it.severity || ex.severity,
+        last_updated: today,
+      });
+    } else {
+      // New issue
+      newIssues.push({
+        id: 'TMP', // assigned below
+        project_name: it.project_name,
+        project_type: it.project_type || 'Other',
+        issue: it.issue,
+        description: it.description,
+        impact: it.impact,
+        last_comm: it.last_comm,
+        client_response: it.client_response,
+        status: it.status || 'Open',
+        severity: (it.severity||'Medium').replace(/\s+$/,''),
+        category: categorize(it.issue, it.description),
+        manager:'', recommended_action:'', solving_impact:'',
+        date_logged: today, last_updated: today,
+      });
+    }
+  });
+
+  // Issues that disappeared — auto-close
+  state.issues.forEach(ex=>{
+    if(!incomingKeys.has(matchKey(ex))){
+      newIssues.push({
+        ...ex, status:'Closed', last_updated: today,
+        client_response: (ex.client_response||'') + ' [Auto-closed: removed from '+today+' snapshot]'
+      });
+    }
+  });
+
+  // Reassign IDs (keep existing where possible)
+  let nextNum = 0;
+  newIssues.forEach(i=>{
+    if(i.id && i.id!=='TMP'){
+      const m = i.id.match(/ISS-(\d+)/);
+      if(m) nextNum = Math.max(nextNum, parseInt(m[1]));
+    }
+  });
+  newIssues.forEach(i=>{
+    if(!i.id || i.id==='TMP'){ nextNum++; i.id = 'ISS-'+String(nextNum).padStart(3,'0'); }
+  });
+
+  state.previousSnapshot = oldIssues;
+  state.previousSnapshotDate = oldSnapshotDate;
+  state.snapshotDate = today;
+  state.issues = newIssues;
+  document.getElementById('snapshotDate').textContent = today;
+  saveLocal();
+  closeImportModal();
+  render();
+  toast('Import complete · Diff applied ✓');
+  setTimeout(openDiffModal, 300);
+}
+
+/* Wire the Process button to also apply (two-stage: preview then confirm) */
+document.addEventListener('DOMContentLoaded', ()=>{
+  const oldProcess = window.processImport;
+  window.processImport = function(){
+    if(!state.pendingImport){
+      oldProcess();
+      // After preview, swap button label to Apply
+      setTimeout(()=>{
+        const footer = document.querySelector('#importModal .modal-footer');
+        const btn = footer.querySelector('.btn-primary');
+        btn.textContent = 'Apply Import';
+        btn.onclick = applyImport;
+      }, 100);
+    } else {
+      applyImport();
+    }
+  };
+});
+
+/* ---------- DIFF MODAL ---------- */
+function openDiffModal(){
+  tagIssues();
+  const newOnes = state.issues.filter(i=>i._diff==='new');
+  const changedOnes = state.issues.filter(i=>i._diff==='changed');
+  const closedAuto = state.issues.filter(i=>norm(i.status)==='closed' && (i.client_response||'').includes('[Auto-closed'));
+
+  let html = `
+    <div class="diff-section">
+      <h4>Snapshot comparison: ${state.previousSnapshotDate} → ${state.snapshotDate}</h4>
+      <div class="diff-stats">
+        <div class="diff-chip new"><span class="num">${newOnes.length}</span> New</div>
+        <div class="diff-chip changed"><span class="num">${changedOnes.length}</span> Changed</div>
+        <div class="diff-chip closed"><span class="num">${closedAuto.length}</span> Auto-closed</div>
+      </div>
+    </div>
+  `;
+
+  if(newOnes.length){
+    html += `<div class="diff-section"><h4>🆕 New issues this week</h4>
+      <table class="diff-table">
+        <thead><tr><th>ID</th><th>Project</th><th>Issue</th><th>Severity</th><th>Status</th></tr></thead>
+        <tbody>${newOnes.map(i=>`<tr class="row-new"><td>${i.id}</td><td>${escapeHtml(i.project_name)}</td><td>${escapeHtml(truncate(i.issue,80))}</td><td>${i.severity}</td><td>${i.status}</td></tr>`).join('')}</tbody>
+      </table></div>`;
+  }
+  if(changedOnes.length){
+    html += `<div class="diff-section"><h4>🔄 Changed since last snapshot</h4>
+      <table class="diff-table">
+        <thead><tr><th>ID</th><th>Project</th><th>Issue</th><th>Severity</th><th>Status</th></tr></thead>
+        <tbody>${changedOnes.map(i=>`<tr class="row-changed"><td>${i.id}</td><td>${escapeHtml(i.project_name)}</td><td>${escapeHtml(truncate(i.issue,80))}</td><td>${i.severity}</td><td>${i.status}</td></tr>`).join('')}</tbody>
+      </table></div>`;
+  }
+  if(closedAuto.length){
+    html += `<div class="diff-section"><h4>✅ Auto-closed (removed from latest file)</h4>
+      <table class="diff-table">
+        <thead><tr><th>ID</th><th>Project</th><th>Issue</th></tr></thead>
+        <tbody>${closedAuto.map(i=>`<tr class="row-closed"><td>${i.id}</td><td>${escapeHtml(i.project_name)}</td><td>${escapeHtml(truncate(i.issue,100))}</td></tr>`).join('')}</tbody>
+      </table></div>`;
+  }
+  if(!newOnes.length && !changedOnes.length && !closedAuto.length){
+    html += `<div class="empty"><h3>No changes detected</h3></div>`;
+  }
+
+  document.getElementById('diffBody').innerHTML = html;
+  document.getElementById('diffModal').classList.add('active');
+}
+function closeDiffModal(){ document.getElementById('diffModal').classList.remove('active'); }
+
+/* ---------- STATS MODAL ---------- */
+function openStatsModal(){
+  const issues = state.issues;
+  const open = issues.filter(i=>norm(i.status)!=='closed');
+
+  // by project
+  const byProj = {};
+  issues.forEach(i=>{ byProj[i.project_name] = (byProj[i.project_name]||0)+1; });
+  const projSorted = Object.entries(byProj).sort((a,b)=>b[1]-a[1]).slice(0,12);
+  const maxProj = projSorted[0]?.[1]||1;
+
+  // by category
+  const byCat = {};
+  issues.forEach(i=>{ const k=i.category||'Other'; byCat[k] = (byCat[k]||0)+1; });
+  const catSorted = Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
+  const maxCat = catSorted[0]?.[1]||1;
+
+  // by type
+  const byType = {};
+  issues.forEach(i=>{ const k=typeNorm(i.project_type); byType[k] = (byType[k]||0)+1; });
+  const typeSorted = Object.entries(byType).sort((a,b)=>b[1]-a[1]);
+  const maxType = typeSorted[0]?.[1]||1;
+
+  // open by severity
+  const openHigh = open.filter(i=>norm(i.severity)==='high').length;
+  const openMed = open.filter(i=>norm(i.severity)==='medium').length;
+  const openLow = open.filter(i=>norm(i.severity)==='low').length;
+
+  function bars(items,max,color){
+    return items.map(([k,v])=>`<div class="bar"><span class="bar-label">${escapeHtml(k)}</span><span class="bar-fill"><div style="width:${(v/max*100)}%;background:${color}"></div></span><span class="bar-num">${v}</span></div>`).join('');
+  }
+
+  document.getElementById('statsBody').innerHTML = `
+    <div class="stats-panel">
+      <div class="stat-card">
+        <h4>Top 12 Projects by Issue Count</h4>
+        ${bars(projSorted, maxProj, 'var(--accent)')}
+      </div>
+      <div class="stat-card">
+        <h4>Issues by Category</h4>
+        ${bars(catSorted, maxCat, 'var(--blue)')}
+      </div>
+      <div class="stat-card">
+        <h4>Issues by Project Type</h4>
+        ${bars(typeSorted, maxType, 'var(--purple)')}
+      </div>
+    </div>
+    <div class="stat-card">
+      <h4>Open Issues by Severity</h4>
+      <div class="bar"><span class="bar-label">High</span><span class="bar-fill"><div style="width:${(openHigh/Math.max(open.length,1)*100)}%;background:var(--red)"></div></span><span class="bar-num">${openHigh}</span></div>
+      <div class="bar"><span class="bar-label">Medium</span><span class="bar-fill"><div style="width:${(openMed/Math.max(open.length,1)*100)}%;background:var(--orange)"></div></span><span class="bar-num">${openMed}</span></div>
+      <div class="bar"><span class="bar-label">Low</span><span class="bar-fill"><div style="width:${(openLow/Math.max(open.length,1)*100)}%;background:var(--green)"></div></span><span class="bar-num">${openLow}</span></div>
+    </div>
+  `;
+  document.getElementById('statsModal').classList.add('active');
+}
+function closeStatsModal(){ document.getElementById('statsModal').classList.remove('active'); }
+
+/* ---------- EXPORT EXCEL ---------- */
+function exportExcel(){
+  const wb = XLSX.utils.book_new();
+
+  // Sheet 1 — Issue Log (full)
+  const head = ['#','ID','Project Name','Project Type','Category','Issue','Issue Description','Impact on Project','Last Communication (TDP)','Client Response / Required Action','Recommended Action','Impact of Solving','Manager / Owner','Status','Severity','Date Logged','Last Updated','Diff Tag'];
+  const rows = state.issues.map((i,n)=>[
+    n+1, i.id, i.project_name, typeNorm(i.project_type), i.category||'Other',
+    i.issue, i.description||'', i.impact||'', i.last_comm||'', i.client_response||'',
+    i.recommended_action||'', i.solving_impact||'', i.manager||'',
+    i.status, i.severity, i.date_logged||'', i.last_updated||'', i._diff||''
+  ]);
+  const ws1 = XLSX.utils.aoa_to_sheet([['TDP — PROJECTS ISSUE LOG'],['Snapshot:', state.snapshotDate],[],head, ...rows]);
+  ws1['!cols'] = [{wch:5},{wch:10},{wch:24},{wch:12},{wch:22},{wch:35},{wch:50},{wch:40},{wch:35},{wch:35},{wch:35},{wch:35},{wch:18},{wch:14},{wch:10},{wch:12},{wch:12},{wch:10}];
+  XLSX.utils.book_append_sheet(wb, ws1, 'Issue Log');
+
+  // Sheet 2 — KPI summary
+  const total = state.issues.length;
+  const open = state.issues.filter(i=>norm(i.status)==='open').length;
+  const closed = state.issues.filter(i=>norm(i.status)==='closed').length;
+  const almost = state.issues.filter(i=>norm(i.status)==='almost closed').length;
+  const high = state.issues.filter(i=>norm(i.severity)==='high' && norm(i.status)!=='closed').length;
+  const projects = new Set(state.issues.map(i=>i.project_name)).size;
+  const ws2 = XLSX.utils.aoa_to_sheet([
+    ['KPI','Value'],
+    ['Total Issues', total],
+    ['Open', open],
+    ['Almost Closed', almost],
+    ['Closed', closed],
+    ['Open & High Severity', high],
+    ['Total Projects', projects],
+    ['Snapshot Date', state.snapshotDate],
+    ['Previous Snapshot', state.previousSnapshotDate],
+  ]);
+  ws2['!cols'] = [{wch:30},{wch:18}];
+  XLSX.utils.book_append_sheet(wb, ws2, 'KPI Summary');
+
+  // Sheet 3 — By Project
+  const byProj = {};
+  state.issues.forEach(i=>{
+    if(!byProj[i.project_name]) byProj[i.project_name] = {open:0,closed:0,almost:0,high:0,total:0};
+    byProj[i.project_name].total++;
+    if(norm(i.status)==='open') byProj[i.project_name].open++;
+    else if(norm(i.status)==='closed') byProj[i.project_name].closed++;
+    else if(norm(i.status)==='almost closed') byProj[i.project_name].almost++;
+    if(norm(i.severity)==='high') byProj[i.project_name].high++;
+  });
+  const ws3rows = [['Project','Total','Open','Almost Closed','Closed','High Severity']];
+  Object.entries(byProj).sort((a,b)=>b[1].total-a[1].total).forEach(([k,v])=>{
+    ws3rows.push([k,v.total,v.open,v.almost,v.closed,v.high]);
+  });
+  const ws3 = XLSX.utils.aoa_to_sheet(ws3rows);
+  ws3['!cols'] = [{wch:30},{wch:8},{wch:8},{wch:14},{wch:8},{wch:14}];
+  XLSX.utils.book_append_sheet(wb, ws3, 'By Project');
+
+  XLSX.writeFile(wb, `TDP_Issue_Tracker_${state.snapshotDate}.xlsx`);
+  toast('Excel exported ✓');
+}
+
+/* ---------- TOAST ---------- */
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+/* ---------- INIT ---------- */
+loadState();
+document.getElementById('snapshotDate').textContent = state.snapshotDate;
+render();
+
+// Esc closes modals
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    closeIssueModal(); closeImportModal(); closeDiffModal(); closeStatsModal();
+  }
+});
+</script>
+</body>
+</html>
